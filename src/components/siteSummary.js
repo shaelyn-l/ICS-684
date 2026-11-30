@@ -6,10 +6,12 @@ export const metres = (m) => `${number(m)} m`
 
 // The four site measures shown, each with its sample size (site_summary.json).
 export const SITE_SUMMARY_METRICS = [
-  { key: 'mosquito_per_trap_night', label: 'Mosquitoes per trap night', sample: 'mosquito_trap_nights', digits: 3 },
+  { key: 'mosquito_per_trap_night', label: 'Culex caught per trap night', sample: 'mosquito_trap_nights', digits: 3 },
   { key: 'mosq_salivary_pct', label: 'Mosquito infection (salivary glands)', sample: 'mosq_salivary_n', digits: 1, unit: '%', percentage: true },
-  { key: 'bird_prevalence_pct', label: 'Bird malaria prevalence', sample: 'bird_sampled_n', digits: 1, unit: '%', percentage: true },
-  { key: 'honeycreepers_per_count', label: 'Honeycreepers per count', sample: 'bird_counts_n', digits: 2 },
+  // Honeycreepers only (the native birds the story is about); also drawn as the ring
+  // around each site circle. Null when fewer than 20 were sampled (WAI in every period).
+  { key: 'honeycreeper_prevalence_pct', label: 'Honeycreeper infection rate', sample: 'honeycreeper_sampled_n', digits: 1, unit: '%', percentage: true },
+  { key: 'honeycreepers_per_count', label: 'Honeycreepers seen per count', sample: 'bird_counts_n', digits: 2 },
 ]
 
 // One measure as text: value and sample size, or why there's no value.

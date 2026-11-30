@@ -1,0 +1,50 @@
+.info-tip {
+  display: inline-flex;
+  margin-left: 5px;
+  vertical-align: 1px;
+}
+
+/* Same look as the profile strip's info button. */
+.info-tip__button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid #6b7c8c;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1f4e79;
+  font: italic 700 11px/1 Georgia, 'Times New Roman', serif;
+  cursor: help;
+}
+
+.info-tip__button:focus-visible {
+  outline: 2px solid #1f4e79;
+  outline-offset: 2px;
+}
+
+.info-tip__text {
+  position: fixed;
+  z-index: 10;
+  display: none;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  color: #1a1a1a;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.info-tip__text.is-open {
+  display: block;
+}
+
+/* Opening upward: anchor the tooltip's bottom edge at `top`. */
+.info-tip__text.is-above {
+  transform: translateY(-100%);
+}

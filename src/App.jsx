@@ -3,7 +3,6 @@ import Map from './components/Map.jsx'
 import SidePanel from './components/SidePanel.jsx'
 import SitePicker from './components/SitePicker.jsx'
 import SeasonPicker from './components/SeasonPicker.jsx'
-import StationToggle from './components/StationToggle.jsx'
 import TopBar from './components/TopBar.jsx'
 import InfoOverlay from './components/InfoOverlay.jsx'
 import MapKey from './components/MapKey.jsx'
@@ -33,15 +32,13 @@ export default function App() {
   const focusSite = useCallback((site) => setFocus((f) => ({ site, id: f.id + 1 })), [])
 
   // Site hovered on the map or in the mountain profile (highlighted in both), and
-  // whether the profile line is drawn on the map.
+  // whether the profile line is drawn on the map (off until turned on in the profile strip).
   const [hoveredSite, setHoveredSite] = useState(null)
-  const [showProfileLine, setShowProfileLine] = useState(true)
+  const [showProfileLine, setShowProfileLine] = useState(false)
 
   // Selected season period (a site_summary.json period id, chosen with the season
-  // buttons in the side panel's Sites section) and whether station dots are shown
-  // (checkbox in the Stations section). Held here so the map and side panel share them.
+  // buttons in the side panel's Sites section). Held here so the map and side panel share it.
   const [period, setPeriod] = useState(DEFAULT_PERIOD)
-  const [showStations, setShowStations] = useState(true)
 
   // Top bar page open in the overlay (tab id or null), and the control that opened
   // it, so focus can go back there on close.
@@ -73,7 +70,6 @@ export default function App() {
           onFocusSite={focusSite}
           hoverDisabled={!!activeTab}
           period={period}
-          showStations={showStations}
           hoveredSite={hoveredSite}
           onHoverSite={setHoveredSite}
           profileLine={profile?.line}
@@ -93,18 +89,16 @@ export default function App() {
             <>
               <SitePicker sites={sites} focusedSite={focus.site} onFocusSite={focusSite} />
               <SeasonPicker period={period} onChangePeriod={setPeriod} />
-              <StationToggle checked={showStations} onChange={setShowStations} />
             </>
           }
           // Key section: explains what the map is showing right now, as set by the
-          // controls above (station key when zoomed in with stations shown, otherwise
-          // the site-circle key).
+          // controls above (station key when zoomed in to a site, otherwise the
+          // site-circle key).
           keyContent={
             <MapKey
               focusedSite={focus.site}
-              showStations={showStations}
               period={period}
-              onExplainStations={(opener) => openTab('station-data', opener)}
+              onExplain={(opener) => openTab('about-data', opener)}
             />
           }
         />

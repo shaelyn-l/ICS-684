@@ -4,3 +4,27 @@
   font-size: 12.5px;
   font-weight: 600;
 }
+
+/* Looks like a link; it's a button because it opens the overlay rather than navigating. */
+.map-key__explain {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f4e79;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.map-key__explain:hover {
+  background: none;
+  color: #163a5c;
+}
+
+.map-key__explain:focus-visible {
+  outline: 2px solid #1f4e79;
+  outline-offset: 2px;
+}

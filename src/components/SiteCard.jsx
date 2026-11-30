@@ -20,8 +20,7 @@ export default function SiteCard({ site: p, summary, period, onBack }) {
         <strong>{p.site}</strong> · {p.site_name ?? 'Site name not available'}
       </div>
       <div className="site-card__meta">
-        {metres(p.elevation_m)} ({number(p.elevation_min_m)}–{metres(p.elevation_max_m)}) ·{' '}
-        {p.n_stations} sampling points
+        {metres(p.elevation_m)} ({number(p.elevation_min_m)}–{metres(p.elevation_max_m)})
       </div>
 
       <div className="site-card__period">Site as a whole · {PERIOD_HEADINGS[period]}</div>
