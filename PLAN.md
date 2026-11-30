@@ -31,7 +31,7 @@ This plan is written to be fed to Claude Code **one step at a time**. Each step 
 | Map | **MapLibre GL JS** | Free and open source, 3D terrain, no account or token |
 | Terrain tiles | **AWS Terrain Tiles (Terrarium format)** to start; optionally self-generated tiles from the USGS 10 m DEM later | Free, no key, works with MapLibre immediately |
 | Charts | **D3** | Flat bar chart view and small linked charts |
-| Scroll story | **Scrollama** (Phase 6) | Lightweight scroll-triggered chapters |
+| Guided story | Story mode in the side panel (Phase 6), no extra library | Back / Next chapters drive the existing map state |
 | Data processing | **Python** (pandas, geopandas, pyproj, rasterio, shapely) | Handles CSVs, coordinate conversion, and rasters |
 | Collaboration | **GitHub** repository | Shared code, issues, and history |
 | Hosting | **GitHub Pages** (or Netlify/Vercel free tier) | Free public link for the team and viewers |
@@ -618,28 +618,77 @@ Each script reads from `raw/`, writes to `public/data/` (and a CSV copy to `proc
 
 ---
 
-# Phase 6: Scroll story
+# Phase 6: Guided story
 
-### Step 6.1: Story layout and chapter config
+> **Revised (2026-11-29):** the original plan was a Scrollama scroll story with eight chapters built around layers that don't exist yet. It is replaced by a **Story mode in the side panel** with Back / Next chapters that drive the app's existing state (focused site, season, hovered site, profile line). The current app becomes **Explore mode**, the last chapter. No new dependency. See the Decisions log.
+
+**Goal:** someone who knows nothing about avian malaria can follow a short, guided sequence that introduces one idea and one visual element at a time (the mountain, *Culex*, how the data was collected, infection, birds, seasons), and finishes able to read and explore the full map.
+
+**Design rules for every chapter:**
+- One idea and at most one new visual element per chapter. By the last chapter, the reader has met every encoding (circle size, color, ring, station dots, profile strip).
+- About 60–80 words of text per chapter. The map does the explaining.
+- Every number quoted in story text comes from `public/data/` (recheck if the pipeline changes).
+- A chapter only sets state the app already has, or that Steps 6.2–6.3 add. Story mode never changes data.
+
+### Step 6.1: Story mode panel and chapter config
 **Prompt:**
-> Read PLAN.md. Do Step 6.1 only. Add Scrollama. Create a layout where story text scrolls in a column while the map stays fixed. Define chapters in `src/config/chapters.js`, each with: title, text, camera (center, zoom, pitch, bearing), visible layers, selected measure, and period. Create three placeholder chapters to test that scrolling moves the camera and switches layers.
+> Read PLAN.md. Do Step 6.1 only. Add a **Story | Explore** switch at the top of the side panel; the app opens in Story mode. In Story mode the panel shows one chapter at a time: progress ("3 of 9"), title, text, and **Back / Next** buttons (Left/Right arrow keys also work when focus isn't in a text field). Explore mode shows the current controls. The map key block stays pinned at the bottom in both modes. Define chapters in `src/config/chapters.js`, each with: `id`, `title`, `text` (JSX allowed), `site` (null = overview), and `period`. Entering a chapter sets App's existing `focus` and `period` state. The last chapter has a "Start exploring" button that switches to Explore mode. Create three placeholder chapters (overview, one site, back to overview with a different season) to test it.
 
 **Done when:**
-- [ ] Scrolling triggers smooth camera moves and layer changes
+- [ ] The app opens in Story mode on chapter 1
+- [ ] Next/Back (buttons and arrow keys) move the camera and switch the season
+- [ ] Switching to Explore mode shows the current controls and keeps the map where it is
+- [ ] Switching back to Story mode returns to the chapter you left
+- [ ] Mouse hover, popups and the profile strip still work in both modes
 
-### Step 6.2: Write the core chapters
-Suggested chapters (edit the text yourself):
-1. **The mountain:** terrain only, wide view of the island.
-2. **Where the forest is:** land cover on.
-3. **Where malaria can spread:** malaria zones on; explain the temperature limits.
-4. **The refuge:** highlight refuge zone overlapping forest; show remaining area.
-5. **Evidence from the field:** sites on; mosquito abundance, then infectious mosquitoes.
-6. **The birds:** bird prevalence, then native bird abundance.
-7. **Compare directly:** switch to flat view.
-8. **Explore:** hand full control to the user.
-
+### Step 6.2: Show encodings one at a time
 **Prompt:**
-> Read PLAN.md. Do Step 6.2 only. Replace the placeholder chapters with the eight chapters listed in PLAN.md Step 6.2, using the camera positions and layer settings that best show each point. Use placeholder text I will edit later. In the final chapter, unlock all controls.
+> Read PLAN.md. Do Step 6.2 only. Add an optional `encodings` field to chapters: any of `size`, `color`, `ring` (default: all three). When a measure is off: size off draws every site circle at one neutral radius; color off draws circles in a neutral fill; ring off hides the prevalence rings. The map key shows only the rows for the encodings that are on. Explore mode always shows all three. Put the neutral radius and fill in `src/config/map.js`.
+
+**Done when:**
+- [ ] A chapter with `encodings: ['color']` shows equal-size circles with Culex color and no rings, and the key shows only the Culex row
+- [ ] Changing chapters animates or switches cleanly between encoding sets
+- [ ] Explore mode always shows size, color and ring
+
+### Step 6.3: Spotlight groups of sites
+**Prompt:**
+> Read PLAN.md. Do Step 6.3 only. Add an optional `highlight` field to chapters: a list of site codes. Highlighted sites stay at full strength and the rest dim, on the map and in the profile strip, using the same dimming as hover (generalize the single `hoveredSite` spotlight to accept a list; hover still wins while the pointer is over a site). Add optional `showProfileLine` and `stations` (true/false) fields so a chapter can show the profile line or require stations to be visible. Explore mode has no chapter highlight.
+
+**Done when:**
+- [ ] A chapter with `highlight: ['MAL','NAN','BRY']` dims the other six sites on the map and in the profile strip
+- [ ] Hovering a site during that chapter still spotlights the hovered site; leaving returns to the chapter's highlight
+- [ ] A chapter can turn the profile line on, and leaving it restores the reader's own setting
+
+### Step 6.4: Write the core chapters
+**Prompt:**
+> Read PLAN.md. Do Step 6.4 only. Replace the placeholder chapters with the nine chapters below, using the settings listed. Draft the text (60–80 words each) from the facts listed and `public/data/`; I will edit it. Recheck every number against `site_summary.json` and `station_summary.json`.
+
+| # | Chapter | Map settings | Point to make (facts to use) |
+|---|---|---|---|
+| 1 | **Birds found nowhere else** | Overview, no encodings (plain circles), all seasons | Hawaiian honeycreepers evolved only in Hawaiʻi; many species are endangered or gone. A mosquito-borne disease, avian malaria, is a main threat. Nine study sites on Mauna Loa and Kīlauea, 2002–2004. |
+| 2 | **The mountain is the story** | Overview, profile line on, profile strip open | Sites climb from 41 m (MAL) to 1,786 m (SOL). Air cools with height. The parasite can't develop below about 13°C, so high, cool forest can be a refuge. Risk bands in the profile (placeholders until Step 3.3). |
+| 3 | **Meet *Culex*** | Overview, `encodings: ['color']` | *Culex quinquefasciatus*, introduced in the 1800s, carries avian malaria between birds. Twist: the most *Culex* per trap night were mid-slope (PUU 2.0, WAI 1.2, COO 1.0), not at the lowest sites (MAL 0.15); almost none at the top (CJR 0.01, SOL 0). |
+| 4 | **How scientists measured it** | Focus PUU, stations on, `encodings: ['color']` | Each site is 45 stations: 5 transects 200 m apart, stations every 100 m. Overnight CO₂ traps for mosquitoes; 8-minute bird counts at every other station; mist nets and blood samples for bird infection. Hover a station to see its numbers. |
+| 5 | **Infected vs. infectious** | Focus PUU, stations on | Dissected mosquitoes: parasite in the gut = infected (has fed on a sick bird); in the salivary glands = infectious (can pass it on). Not every gut infection gets there: the mosquito may die first, or it may be too cold. |
+| 6 | **What happens to the birds** | Overview, `encodings: ['ring']`, highlight low sites then high sites (or highlight `['MAL','NAN','BRY','CJR','SOL']`) | Honeycreeper infection rate 70–88% at MAL, NAN, BRY; about 4–5% at CJR and SOL. |
+| 7 | **Where the birds survive** | Overview, `encodings: ['size','ring']`, highlight `['CJR','SOL']` | Most honeycreepers at the cool, high sites (about 11.5 per count at CJR/SOL vs. 1.4 at WAI): the refuge. Nuance: some honeycreepers persist at low elevation despite high infection (check Woodworth et al. 2005, cited in the dataset metadata, before stating this). |
+| 8 | **Seasons shift the picture** | Overview, all encodings, period `dry` then `wet` (two chapters, or one with a season note) | Mid-slope *Culex* catches are far higher in the dry season (PUU 2.9 per trap night dry vs. 0.7 wet). Readers see the circles recolor as the season changes. |
+| 9 | **What's next, and your turn** | Overview, all encodings, all seasons; "Start exploring" button | Warming would push suitable malaria temperatures uphill and shrink the refuges. Now explore: pick a site, change the season, hover stations. |
+
+**Done when:**
+- [ ] All nine chapters run in order with the settings above
+- [ ] Every number in the text matches `public/data/`
+- [ ] The last chapter hands over to Explore mode
+- [ ] Text is marked as a draft for the team to edit
+
+### Step 6.5 (optional): Welcome card and map callouts
+**Prompt:**
+> Read PLAN.md. Do Step 6.5 only. (a) On first load, show a small welcome card over the map: one sentence about the project and two buttons, "Start the story" and "Explore on my own" (remember the choice for the session only). (b) Add an optional `callouts` field to chapters: short labels pinned to a site on the map (e.g. "Most mosquitoes here" at PUU), drawn as small boxes with a leader line, hidden in Explore mode. (c) In Explore mode, end each key "i" tip with a link to the chapter that explains that measure.
+
+**Done when:**
+- [ ] The welcome card appears once per visit and both buttons work
+- [ ] Callouts appear only in their chapter and stay attached to their site as the camera moves
+- [ ] Each key "i" tip links to its chapter
 
 ---
 
@@ -718,5 +767,6 @@ Record choices here as you make them so every session and teammate stays in sync
 | 2026-11-29 | "About the station data" page rewritten (was a "TBD" placeholder) around three sections: **What is *Culex*?** (the mosquito, why it matters for avian malaria, and *Culex* per trap night), **Malaria in the gut vs. salivary glands** (dissection, infected vs. infectious, why the distinction matters), **Bird counts: honeycreepers and non-native birds** (8-minute count sessions, what the value and the bracketed count mean, same method for both groups), plus a worked tooltip example | Readers need plain-language context for every number in the station tooltip. Facts reused from the earlier, longer draft (in git history) and rechecked against station_summary.json |
 | 2026-11-29 | New top bar tab **Data sources** (`src/content/dataSources.jsx`): both USGS datasets (authors, years, DOI links, what each file holds and how the map uses it), the terrain tiles and base map, and a short summary of how the data was prepared | Readers and graders need to see where the data comes from and how to get it. Facts taken from the dataset metadata XML, raw/README.md, raw row counts, and data_notes.md |
 | 2026-11-29 | "About the station data" renamed **About the data** (tab, page title, `src/content/aboutData.jsx`). New section **Site circles: the whole site** (site values combine all 45 stations and follow the season buttons; what size, color and ring show; how the honeycreeper infection rate is measured from mist-net blood samples; what an empty ring means). An "About the data" link now sits under **both** keys (moved from StationLegend into MapKey) | The site key needed the same route to a fuller explanation as the station key, and the infection rate wasn't explained anywhere. One page covers every measure on the map |
+| 2026-11-29 | **Phase 6 rewritten as a guided Story mode** in the side panel (Back / Next chapters, Story \| Explore switch) instead of a Scrollama scroll story. Steps: 6.1 story panel + `chapters.js`, 6.2 show encodings one at a time, 6.3 spotlight groups of sites, 6.4 nine core chapters (outline with data facts in the step), 6.5 optional welcome card and map callouts. The current app becomes Explore mode | Main critique: too much open exploration for readers new to the topic. Steps reuse the existing panel and shared App state instead of a new scrolling layout beside the profile strip; no new dependency. Chapters introduce one idea and one encoding at a time |
 | | Malaria zone temperature source: _(Step 3.3)_ | |
 | | Refuge area figures: _(Step 3.3)_ | |
