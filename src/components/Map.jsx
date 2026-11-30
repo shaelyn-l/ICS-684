@@ -7,7 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import {
   BASEMAP_STYLE, CULEX_SCALE, DRAPE_BEFORE_LAYER, ELEVATION_TINT, HILLSHADE, INITIAL_VIEW, MAX_PITCH,
   SITE_CARD, SITE_FOCUS, SITE_MARKER, SITE_SUMMARY_URL, SKY, START_CAMERA, STATION_MARKER, STATION_SUMMARY_URL,
-  STATIONS_URL, TERRAIN, siteRadius,
+  STATIONS_URL, TERRAIN, prevalenceRingImage, ringOuterRadius, siteRadius,
 } from '../config/map.js'
 import { PERIOD_HEADINGS } from '../config/periods.js'
 import { PROFILE } from '../config/profile.js'
@@ -79,10 +79,15 @@ function fitToSites(map, sites) {
   return { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }
 }
 
+// Name of the prevalence ring image for a circle radius and prevalence (null = too
+// few sampled). Images are made once per name and reused (see addRingImages).
+const ringIconName = (radius, pct) => `prevalence-ring-${radius.toFixed(2)}-${pct ?? 'none'}`
+
 // Site features for one period (Step 4.1): each site's honeycreepers per count and
 // Culex per trap night from site_summary.json, plus the circle radius. A site with
 // either value missing has has_data = false and is drawn as a grey outline at the
-// minimum radius, never as a zero.
+// minimum radius, never as a zero. Also its honeycreeper malaria prevalence and the
+// names of its ring images (normal, and grown for hover).
 function siteFeatures(sites, periodSummary) {
   return {
     ...sites,
@@ -91,6 +96,8 @@ function siteFeatures(sites, periodSummary) {
       const honeycreepers = row?.honeycreepers_per_count ?? null
       const culex = row?.mosquito_per_trap_night ?? null
       const hasData = honeycreepers != null && culex != null
+      const prevalence = row?.honeycreeper_prevalence_pct ?? null
+      const radius = hasData ? siteRadius(honeycreepers) : SITE_MARKER.size.minRadius
       return {
         ...f,
         properties: {
@@ -98,17 +105,33 @@ function siteFeatures(sites, periodSummary) {
           honeycreepers_per_count: honeycreepers,
           mosquito_per_trap_night: culex,
           has_data: hasData,
-          marker_radius: hasData ? siteRadius(honeycreepers) : SITE_MARKER.size.minRadius,
+          marker_radius: radius,
+          honeycreeper_prevalence_pct: prevalence,
+          ring_icon: ringIconName(radius, prevalence),
+          ring_icon_hover: ringIconName(radius + SITE_MARKER.hoverGrow, prevalence),
         },
       }
     }),
   }
 }
 
-// Site labels sit beside each circle, so their offset depends on the circle's size.
+// Adds any ring images the site features name that the map doesn't have yet. Must
+// run before the features are given to the 'sites' source.
+function addRingImages(map, data) {
+  for (const { properties: p } of data.features) {
+    for (const [name, radius] of [[p.ring_icon, p.marker_radius],
+      [p.ring_icon_hover, p.marker_radius + SITE_MARKER.hoverGrow]]) {
+      if (map.hasImage(name)) continue
+      const { image, pixelRatio } = prevalenceRingImage(radius, p.honeycreeper_prevalence_pct)
+      map.addImage(name, image, { pixelRatio })
+    }
+  }
+}
+
+// Site labels sit beside each circle (outside its prevalence ring), so their offset depends on the circle's size.
 // Text anchored on the right sits to the left of the circle.
 function siteLabelLayout(data) {
-  const { labelSide, labelSize, labelGap, strokeWidth } = SITE_MARKER
+  const { labelSide, labelSize, labelGap } = SITE_MARKER
   const isLeft = (site) => labelSide[site] === 'left'
   return {
     'text-anchor': ['match', ['get', 'site'],
@@ -117,7 +140,7 @@ function siteLabelLayout(data) {
     // text-offset is in ems of the label's font size.
     'text-offset': ['match', ['get', 'site'],
       ...data.features.flatMap(({ properties: p }) => {
-        const em = (p.marker_radius + strokeWidth + labelGap) / labelSize
+        const em = (ringOuterRadius(p.marker_radius) + labelGap) / labelSize
         return [p.site, ['literal', [isLeft(p.site) ? -em : em, 0]]]
       }),
       ['literal', [1, 0]]],
@@ -154,6 +177,7 @@ function addSitesAndStations(map, sites, stations) {
     },
   })
 
+  addRingImages(map, sites)
   map.addSource('sites', { type: 'geojson', data: sites })
   map.addLayer({
     id: 'sites',
@@ -173,6 +197,21 @@ function addSitesAndStations(map, sites, stations) {
         'rgba(0, 0, 0, 0)'], // no data: outline only
       'circle-pitch-scale': 'viewport',
       ...sitePaint(null),
+    },
+  })
+  // Prevalence ring around each circle: one image per site (see prevalenceRingImage),
+  // facing the viewer and the same pixel size at any distance, like the circles.
+  map.addLayer({
+    id: 'site-rings',
+    type: 'symbol',
+    source: 'sites',
+    layout: {
+      'icon-image': ['get', 'ring_icon'],
+      'icon-pitch-alignment': 'viewport',
+      'icon-rotation-alignment': 'viewport',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'symbol-sort-key': ['-', ['get', 'marker_radius']],
     },
   })
   map.addLayer({
@@ -271,8 +310,13 @@ function applyFocusStyle(map, focused, hovered = null) {
   map.setPaintProperty('stations', 'circle-opacity', focused
     ? ['case', ['==', ['get', 'site'], focused], 1, STATION_MARKER.opacity] : STATION_MARKER.opacity)
   const spotlight = hovered ?? focused
-  map.setPaintProperty('site-labels', 'text-opacity',
-    spotlight ? ['case', ['==', ['get', 'site'], spotlight], 1, SITE_MARKER.dimmedOpacity] : 1)
+  const lit = spotlight ? ['case', ['==', ['get', 'site'], spotlight], 1, SITE_MARKER.dimmedOpacity] : 1
+  map.setPaintProperty('site-labels', 'text-opacity', lit)
+  // The ring dims with its circle, and grows with it on hover.
+  map.setPaintProperty('site-rings', 'icon-opacity', lit)
+  map.setLayoutProperty('site-rings', 'icon-image', hovered
+    ? ['case', ['==', ['get', 'site'], hovered], ['get', 'ring_icon_hover'], ['get', 'ring_icon']]
+    : ['get', 'ring_icon'])
 }
 
 // Camera for a focused site: fitted to its stations, clear of the side panel.
@@ -330,7 +374,6 @@ function sitePopup(p, summary, period) {
     ['strong', p.site],
     ['div', p.site_name ?? 'Site name not available'],
     ['div', `${metres(p.elevation_m)} (${number(p.elevation_min_m)}–${metres(p.elevation_max_m)})`],
-    ['div', `${p.n_stations} sampling points (9 stations × 5 transects)`],
   ]
   for (const [tag, text] of lines) {
     const el = document.createElement(tag)
@@ -360,13 +403,13 @@ function sitePopup(p, summary, period) {
 // A new id means a new request, so re-clicking the same site flies there again.
 // hoverDisabled: true while the info overlay is open; no station tooltip or site popup shows.
 // period: the selected site_summary.json period (chosen with the season buttons in
-// the side panel): sets the site circles and the popup. showStations: false hides
-// the station dots (Step 4.1).
+// the side panel): sets the site circles and the popup. Station dots always show
+// once zoomed in far enough (STATION_MARKER.minZoom).
 // hoveredSite / onHoverSite: site hovered here or in the mountain profile; the map
-// rings it. profileLine: [[lon, lat], ...] from profile.json, drawn dashed while
+// enlarges it and dims the others. profileLine: [[lon, lat], ...] from profile.json, drawn dashed while
 // showProfileLine is true.
 export default function Map({
-  sites, focus, onFocusSite, hoverDisabled, period, showStations,
+  sites, focus, onFocusSite, hoverDisabled, period,
   hoveredSite, onHoverSite, profileLine, showProfileLine,
 }) {
   const containerRef = useRef(null)
@@ -407,6 +450,14 @@ export default function Map({
       maxPitch: MAX_PITCH,
     })
     mapRef.current = map
+    // Zoom only with the + / − buttons and the site buttons, not with gestures on the
+    // map itself (scroll, trackpad pinch, double-click, shift-drag box, touch pinch),
+    // so the view can't drift into angles that distort the site markers. Drag to pan
+    // and right-drag to rotate/tilt still work.
+    map.scrollZoom.disable()
+    map.doubleClickZoom.disable()
+    map.boxZoom.disable()
+    map.touchZoomRotate.disable()
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
     map.addControl(new HomeControl(() => onFocusRef.current(null)), 'top-right')
     map.on('load', () => {
@@ -471,7 +522,7 @@ export default function Map({
           closeButton: false,
           closeOnClick: false,
           className: 'site-hover-popup',
-          offset: feature.properties.marker_radius + SITE_MARKER.hoverGrow + 6,
+          offset: ringOuterRadius(feature.properties.marker_radius + SITE_MARKER.hoverGrow) + 4,
         })
           .setLngLat(feature.geometry.coordinates)
           .setDOMContent(sitePopup(
@@ -501,20 +552,6 @@ export default function Map({
         onHoverSiteRef.current?.(null)
         closePopup()
       })
-      // Ring under the hovered site's circle (filter set by the hoveredSite effect).
-      map.addLayer({
-        id: 'site-highlight',
-        type: 'circle',
-        source: 'sites',
-        filter: ['==', ['get', 'site'], ''],
-        paint: {
-          'circle-radius': ['+', ['get', 'marker_radius'], SITE_MARKER.hoverGrow + 5],
-          'circle-color': 'rgba(0, 0, 0, 0)',
-          'circle-stroke-color': '#1a1a1a',
-          'circle-stroke-width': 2.5,
-          'circle-pitch-scale': 'viewport',
-        },
-      }, 'sites')
       setReady(true)
       })
     return () => { cancelled = true }
@@ -536,6 +573,7 @@ export default function Map({
     if (!ready) return
     const map = mapRef.current
     const data = siteFeatures(sites, siteSummariesRef.current[period])
+    addRingImages(map, data)
     map.getSource('sites').setData(data)
     map.setLayoutProperty('site-labels', 'text-offset', siteLabelLayout(data)['text-offset'])
     const currentPopup = popupRef.current
@@ -547,24 +585,9 @@ export default function Map({
     ))
   }, [period, ready, sites])
 
-  // Station toggle: hide the dots and their invisible hover targets together, so
-  // no tooltip appears over empty map. Clear any hover so it can't linger.
-  useEffect(() => {
-    if (!ready) return
-    const map = mapRef.current
-    const visibility = showStations ? 'visible' : 'none'
-    map.setLayoutProperty('stations', 'visibility', visibility)
-    map.setLayoutProperty('stations-hit', 'visibility', visibility)
-    if (!showStations) {
-      setStationHover(map, hoveredIdRef, null)
-      map.getCanvas().style.cursor = ''
-      setHover(null)
-    }
-  }, [showStations, ready])
-
   // Marker styling for the focused site and the hovered one (hovered here or in the
-  // profile): the hovered site grows and gets a ring, the other sites dim. The focused
-  // site's own circle, label and ring are hidden while zoomed in, so they don't cover
+  // profile): the hovered site grows (with its prevalence ring), the other sites dim.
+  // No extra outline. The focused site's own circle, label and ring are hidden while zoomed in, so they don't cover
   // its stations; its summary is in the site card instead.
   useEffect(() => {
     if (!ready) return
@@ -573,9 +596,7 @@ export default function Map({
     const notFocused = focus.site ? ['!=', ['get', 'site'], focus.site] : null
     map.setFilter('sites', notFocused)
     map.setFilter('site-labels', notFocused)
-    map.setFilter('site-highlight', ['all',
-      ['==', ['get', 'site'], hoveredSite ?? ''],
-      ['!=', ['get', 'site'], focus.site ?? '']])
+    map.setFilter('site-rings', notFocused)
   }, [focus.site, hoveredSite, ready])
 
   // Profile line (where the mountain profile slice was taken): a thin dashed line

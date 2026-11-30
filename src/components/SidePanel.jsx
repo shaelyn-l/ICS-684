@@ -20,7 +20,8 @@ const clampWidth = (w) =>
 
 // Open/closed state and width live in component state, so they last while the
 // page is open (not across reloads).
-// sitesContent: the controls (top section). keyContent: the map key (bottom section).
+// sitesContent: the controls (top, scrolls if long). keyContent: the map key, in a
+// shaded block pinned to the bottom of the panel, apart from the controls.
 export default function SidePanel({ sitesContent, keyContent }) {
   const isMobile = useIsMobile()
   const [open, setOpen] = useState(true)
@@ -97,12 +98,14 @@ export default function SidePanel({ sitesContent, keyContent }) {
       )}
 
       <div id="side-panel-content" className="side-panel__content" inert={!open}>
-        <section className="side-panel__section" aria-labelledby="panel-sites">
-          <h2 id="panel-sites">Sites</h2>
-          {sitesContent}
-        </section>
-        <section className="side-panel__section" aria-labelledby="panel-key">
-          <h2 id="panel-key">Key</h2>
+        <div className="side-panel__controls">
+          <section className="side-panel__section" aria-labelledby="panel-sites">
+            <h2 id="panel-sites">Sites</h2>
+            {sitesContent}
+          </section>
+        </div>
+        <section className="side-panel__key" aria-labelledby="panel-key">
+          <h2 id="panel-key">Map key</h2>
           {keyContent}
         </section>
       </div>

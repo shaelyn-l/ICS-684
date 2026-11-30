@@ -2,8 +2,7 @@ import { CULEX_SCALE } from '../config/map.js'
 import './StationLegend.css'
 
 // Key for the focused site's station colors: the shared Culex scale (Step 2.6).
-// onExplain opens the "About the station data" page (Step 2.7).
-export default function StationLegend({ onExplain }) {
+export default function StationLegend() {
   const { stops, noDataColor } = CULEX_SCALE
   const gradient = `linear-gradient(to right, ${stops.map(([, c], i) => `${c} ${(i / (stops.length - 1)) * 100}%`).join(', ')})`
   return (
@@ -18,16 +17,6 @@ export default function StationLegend({ onExplain }) {
       <div className="station-legend__note">
         Hover a station for details.
       </div>
-      {onExplain && (
-        <button
-          type="button"
-          className="station-legend__explain"
-          aria-haspopup="dialog"
-          onClick={(e) => onExplain(e.currentTarget)}
-        >
-          What do these numbers mean?
-        </button>
-      )}
     </div>
   )
 }

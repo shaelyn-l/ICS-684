@@ -109,6 +109,61 @@ export function siteRadius(value) {
   return Math.max(minRadius, maxRadius * Math.sqrt(Math.min(value, domainMax) / domainMax))
 }
 
+// Ring around each site circle: honeycreeper malaria prevalence for the selected
+// period (honeycreeper_prevalence_pct). The filled share of the ring is the share of
+// sampled honeycreepers infected, clockwise from 12 o'clock: a full ring is 100%.
+// A site with too few honeycreepers sampled (null) gets an empty ring with a grey
+// outline, never a zero-length arc.
+export const PREVALENCE_RING = {
+  gap: 1.5, // px between the circle's outline and the ring
+  width: 4.5, // px ring thickness
+  color: '#6a3d9a', // filled part (purple: apart from the orange Culex fill and the green terrain)
+  trackColor: 'rgba(255, 255, 255, 0.92)', // unfilled part
+  edgeColor: '#333333', // thin lines along both ring edges, so it shows on light ground
+  edgeWidth: 0.75,
+  noDataEdgeColor: '#9e9e9e',
+  legendValues: [10, 50, 90], // sample rings in the side panel legend
+}
+
+// Distance in px from a site's center to the outside of its ring.
+export const ringOuterRadius = (circleRadius) =>
+  circleRadius + SITE_MARKER.strokeWidth / 2 + PREVALENCE_RING.gap + PREVALENCE_RING.width
+
+// Draws a prevalence ring around a circle of `circleRadius` px as RGBA pixels for
+// map.addImage. pct is 0–100, or null for "too few sampled". pixelRatio sharpens it
+// on high-density screens.
+export function prevalenceRingImage(circleRadius, pct, pixelRatio = 2) {
+  const { width, color, trackColor, edgeColor, edgeWidth, noDataEdgeColor } = PREVALENCE_RING
+  const outer = ringOuterRadius(circleRadius)
+  const size = Math.ceil((outer + edgeWidth + 1) * 2)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size * pixelRatio
+  const ctx = canvas.getContext('2d')
+  ctx.scale(pixelRatio, pixelRatio)
+  const c = size / 2
+  const mid = outer - width / 2 // centerline of the ring band
+  const start = -Math.PI / 2 // 12 o'clock
+  ctx.lineWidth = width
+  ctx.strokeStyle = trackColor
+  ctx.beginPath()
+  ctx.arc(c, c, mid, 0, 2 * Math.PI)
+  ctx.stroke()
+  if (pct != null && pct > 0) {
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    ctx.arc(c, c, mid, start, start + 2 * Math.PI * Math.min(pct, 100) / 100)
+    ctx.stroke()
+  }
+  ctx.lineWidth = edgeWidth
+  ctx.strokeStyle = pct == null ? noDataEdgeColor : edgeColor
+  for (const r of [outer, outer - width]) {
+    ctx.beginPath()
+    ctx.arc(c, c, r, 0, 2 * Math.PI)
+    ctx.stroke()
+  }
+  return { image: ctx.getImageData(0, 0, canvas.width, canvas.height), pixelRatio }
+}
+
 // Camera when a site is focused (Step 2.5). The zoom is fitted to the site's 45
 // stations so all of them are in view; the side panel's width is added to the
 // right padding at fly time. `overrides` sets a fixed { zoom, pitch } for a site

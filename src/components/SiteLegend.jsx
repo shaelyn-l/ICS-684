@@ -1,8 +1,10 @@
-import { CULEX_SCALE, SITE_MARKER, siteRadius } from '../config/map.js'
+import { CULEX_SCALE, PREVALENCE_RING, SITE_MARKER, siteRadius } from '../config/map.js'
+import InfoTip from './InfoTip.jsx'
 import './SiteLegend.css'
 
 // Legend for the site circles (Step 4.1): size = honeycreepers per count, color =
-// Culex per trap night, both for the selected period (named in MapKey's heading).
+// Culex per trap night, ring = honeycreeper malaria prevalence, all for the selected
+// period (named in MapKey's heading). Each title has an "i" tip explaining the measure.
 export default function SiteLegend() {
   const { legendValues } = SITE_MARKER.size
   const radii = legendValues.map(siteRadius)
@@ -25,7 +27,15 @@ export default function SiteLegend() {
   return (
     <div className="site-legend">
 
-      <div className="site-legend__title">Size: honeycreepers per count</div>
+      <div className="site-legend__title">
+        Honeycreepers Seen Per Count
+        <InfoTip label="honeycreepers seen per count">
+          Hawaiian honeycreepers are native forest birds found only in Hawaiʻi, and many are
+          endangered. Researchers made repeated bird counts at each site, recording every
+          honeycreeper seen or heard. This is the average number per count, a measure of how
+          many honeycreepers live there. <b>Bigger circle = more honeycreepers.</b>
+        </InfoTip>
+      </div>
       <svg
         className="site-legend__sizes"
         width={width}
@@ -48,7 +58,25 @@ export default function SiteLegend() {
         ))}
       </svg>
 
-      <div className="site-legend__title"><i>Culex</i> per trap night</div>
+      <div className="site-legend__title">
+        Honeycreeper Infection Rate
+        <InfoTip label="honeycreeper infection rate">
+          Avian malaria is a disease spread by mosquitoes that kills many honeycreepers.
+          Researchers caught honeycreepers, took a small blood sample, and released them. This is
+          the percentage of tested birds that carried malaria.
+        </InfoTip>
+      </div>
+      <PrevalenceRings />
+
+      <div className="site-legend__title">
+        <i>Culex</i> Caught Per Trap Night
+        <InfoTip label="Culex caught per trap night">
+          <i>Culex quinquefasciatus</i>, the southern house mosquito, is the main carrier of avian
+          malaria in Hawaiʻi. Researchers set traps overnight that attract mosquitoes with carbon
+          dioxide (CO₂). This is the average number of <i>Culex</i> caught per trap per night, a
+          measure of how many mosquitoes are around. <b>Darker orange = more mosquitoes.</b>
+        </InfoTip>
+      </div>
       <div className="site-legend__bar" style={{ background: gradient }} />
       <div className="site-legend__labels">
         {stops.map(([v], i) => (
@@ -56,5 +84,54 @@ export default function SiteLegend() {
         ))}
       </div>
     </div>
+  )
+}
+
+// Sample prevalence rings (drawn like the map's: filled share clockwise from 12
+// o'clock), plus the empty ring used when too few honeycreepers were sampled.
+function PrevalenceRings() {
+  const { legendValues, width, color, trackColor, edgeColor, edgeWidth, noDataEdgeColor } = PREVALENCE_RING
+  const outer = 13
+  const mid = outer - width / 2
+  const circumference = 2 * Math.PI * mid
+  const cell = 2 * outer + 4
+  const gap = 14
+  const items = [...legendValues.map((v) => ({ value: v, label: `${v}%` })), { value: null, label: 'Too few' }]
+  return (
+    <>
+      <svg
+        className="site-legend__rings"
+        width={items.length * cell + (items.length - 1) * gap + 10} // + room for the wider last label
+        height={cell + 16}
+        role="img"
+        aria-label={`Rings filled ${legendValues.join('%, ')}% of the way around; the filled share is the share of sampled honeycreepers infected. An empty grey ring means too few honeycreepers were sampled.`}
+      >
+        {items.map(({ value, label }, i) => {
+          const cx = i * (cell + gap) + cell / 2
+          const cy = cell / 2
+          const edge = value == null ? noDataEdgeColor : edgeColor
+          return (
+            <g key={label}>
+              <circle cx={cx} cy={cy} r={mid} fill="none" stroke={trackColor} strokeWidth={width} />
+              {value != null && (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={mid}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={width}
+                  strokeDasharray={`${(value / 100) * circumference} ${circumference}`}
+                  transform={`rotate(-90 ${cx} ${cy})`}
+                />
+              )}
+              <circle cx={cx} cy={cy} r={outer} fill="none" stroke={edge} strokeWidth={edgeWidth} />
+              <circle cx={cx} cy={cy} r={outer - width} fill="none" stroke={edge} strokeWidth={edgeWidth} />
+              <text x={cx} y={cell + 12} textAnchor="middle">{label}</text>
+            </g>
+          )
+        })}
+      </svg>
+    </>
   )
 }
