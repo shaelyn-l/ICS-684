@@ -180,8 +180,9 @@
   transition: r 150ms ease;
 }
 
-/* While a site is hovered (here or on the map), the other sites dim. */
-.profile-view__sites.has-hover .profile-view__site:not(.is-hovered) {
+/* While a site is hovered (here or on the map), or a story chapter spotlights some
+   sites, the other sites dim. */
+.profile-view__sites.has-spotlight .profile-view__site:not(.is-lit) {
   opacity: 0.35;
 }
 

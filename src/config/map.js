@@ -100,6 +100,15 @@ export const SITE_MARKER = {
   dimmedOpacity: 0.35,
 }
 
+// Story mode (Step 6.2) can turn site measures off one at a time, to introduce them
+// one by one. With size off, every site circle uses neutralRadius; with color off,
+// every circle with data uses neutralFill. Explore mode always shows all three.
+export const ENCODINGS = ['size', 'color', 'ring']
+export const SITE_NEUTRAL = {
+  radius: 9, // px
+  fill: '#d9d9d9',
+}
+
 // Circle radius for a honeycreepers-per-count value: area proportional to the
 // value (radius ∝ √value), with a minimum so small values stay visible. Used by
 // the map and the legend so both draw the same sizes.

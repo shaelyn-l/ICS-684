@@ -86,9 +86,13 @@ function placeLabels(points, plotWidth) {
 // (profile.json), drawn with D3 scales and shapes, rendered by React.
 // hoveredSite / onHoverSite: shared with the map so hovering either highlights both.
 // focusedSite / onSelectSite: the Step 2.5 site focus; selecting here acts like a map click.
+// highlight: sites a story chapter spotlights (Step 6.3), or null. Like hover, the
+// other sites dim; hover wins while the pointer is over a site.
 export default function ProfileView({
   profile, hoveredSite, focusedSite, onHoverSite, onSelectSite, showLine, onToggleLine,
+  highlight = null,
 }) {
+  const spotlight = hoveredSite ? [hoveredSite] : highlight?.length ? highlight : null
   const [open, setOpen] = useState(() => window.innerWidth >= PROFILE.collapsedBelow)
   const bodyRef = useRef(null)
   const [width, setWidth] = useState(0)
@@ -247,13 +251,13 @@ export default function ProfileView({
 
               {/* Sites: marker at distance along the line and true elevation. While one
                   is hovered (here or on the map), the others dim. */}
-              <g className={`profile-view__sites${hoveredSite ? ' has-hover' : ''}`}>
+              <g className={`profile-view__sites${spotlight ? ' has-spotlight' : ''}`}>
               {chart.sites.map((s) => {
                 const highlighted = s.site === hoveredSite || s.site === focusedSite
                 return (
                   <g
                     key={s.site}
-                    className={`profile-view__site${highlighted ? ' is-highlighted' : ''}${s.site === focusedSite ? ' is-focused' : ''}${s.site === hoveredSite ? ' is-hovered' : ''}`}
+                    className={`profile-view__site${highlighted ? ' is-highlighted' : ''}${s.site === focusedSite ? ' is-focused' : ''}${s.site === hoveredSite ? ' is-hovered' : ''}${spotlight?.includes(s.site) ? ' is-lit' : ''}`}
                     tabIndex={open ? 0 : -1}
                     role="button"
                     aria-label={`${s.site}, ${fmtM(s.elevation_m)}, ${s.band.label.toLowerCase()} band. Fly to site.`}

@@ -52,6 +52,45 @@
   padding: 16px 20px;
 }
 
+/* Story | Explore switch at the top of the panel: two joined buttons. */
+.side-panel__mode {
+  display: flex;
+  margin-bottom: 16px;
+  border: 1px solid #1f4e79;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.side-panel__mode-button {
+  flex: 1;
+  padding: 7px 10px;
+  border: 0;
+  background: #ffffff;
+  color: #1f4e79;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.side-panel__mode-button + .side-panel__mode-button {
+  border-left: 1px solid #1f4e79;
+}
+
+.side-panel__mode-button:hover {
+  background: #eef3f8;
+}
+
+.side-panel__mode-button[aria-pressed='true'] {
+  background: #1f4e79;
+  color: #ffffff;
+}
+
+.side-panel__mode-button:focus-visible {
+  outline: 2px solid #1f4e79;
+  outline-offset: -4px;
+}
+
 /* Map key: a shaded block pinned to the bottom of the panel, set apart from the
    controls above. Scrolls on its own if taller than about half the panel. */
 .side-panel__key {
@@ -158,4 +197,9 @@
   .side-panel {
     transition: none;
   }
+}
+
+/* On the dark (pressed) button the focus ring is white so it stays visible. */
+.side-panel__mode-button[aria-pressed='true']:focus-visible {
+  outline-color: #ffffff;
 }

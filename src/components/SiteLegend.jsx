@@ -1,11 +1,29 @@
-import { CULEX_SCALE, PREVALENCE_RING, SITE_MARKER, siteRadius } from '../config/map.js'
+import { CULEX_SCALE, ENCODINGS, PREVALENCE_RING, SITE_MARKER, SITE_NEUTRAL, siteRadius } from '../config/map.js'
 import InfoTip from './InfoTip.jsx'
+import { CHAPTERS } from '../config/chapters.jsx'
 import './SiteLegend.css'
 
 // Legend for the site circles (Step 4.1): size = honeycreepers per count, color =
 // Culex per trap night, ring = honeycreeper malaria prevalence, all for the selected
 // period (named in MapKey's heading). Each title has an "i" tip explaining the measure.
-export default function SiteLegend() {
+// encodings: which rows to show (Story mode can turn measures off, Step 6.2). With
+// none on, a single plain circle stands for a study site.
+// Story chapter (id in chapters.jsx) that introduces each measure.
+const CHAPTER_FOR = { size: 'refuge', ring: 'infection', color: 'culex' }
+
+// onOpenChapter (Explore mode only): each "i" tip ends with a link to the story
+// chapter that introduces the measure.
+export default function SiteLegend({ encodings = ENCODINGS, onOpenChapter = null }) {
+  const show = (e) => encodings.includes(e)
+  const chapterLink = (id) => {
+    const i = CHAPTERS.findIndex((c) => c.id === id)
+    if (!onOpenChapter || i < 0) return null
+    return (
+      <button type="button" className="info-tip__link" onClick={() => onOpenChapter(id)}>
+        See it in the story: chapter {i + 1}, {CHAPTERS[i].title} →
+      </button>
+    )
+  }
   const { legendValues } = SITE_MARKER.size
   const radii = legendValues.map(siteRadius)
   const pad = 2 // room for the outline
@@ -26,63 +44,93 @@ export default function SiteLegend() {
 
   return (
     <div className="site-legend">
-
-      <div className="site-legend__title">
-        Honeycreepers Seen Per Count
-        <InfoTip label="honeycreepers seen per count">
-          Hawaiian honeycreepers are native forest birds found only in Hawaiʻi, and many are
-          endangered. Researchers made repeated bird counts at each site, recording every
-          honeycreeper seen or heard. This is the average number per count, a measure of how
-          many honeycreepers live there. <b>Bigger circle = more honeycreepers.</b>
-        </InfoTip>
-      </div>
-      <svg
-        className="site-legend__sizes"
-        width={width}
-        height={height + 16}
-        role="img"
-        aria-label={`Circle sizes for ${legendValues.join(', ')} honeycreepers per count; larger circles mean more honeycreepers`}
-      >
-        {circles.map(({ value, r, cx }) => (
-          <g key={value}>
+      {encodings.length === 0 && (
+        <div className="site-legend__plain">
+          <svg width="22" height="22" aria-hidden="true">
             <circle
-              cx={cx}
-              cy={height - pad - r}
-              r={r}
-              fill="#e6e6e6"
+              cx="11"
+              cy="11"
+              r={SITE_NEUTRAL.radius}
+              fill={SITE_NEUTRAL.fill}
               stroke={SITE_MARKER.strokeColor}
               strokeWidth={SITE_MARKER.strokeWidth}
             />
-            <text x={cx} y={height + 12} textAnchor="middle">{value}</text>
-          </g>
-        ))}
-      </svg>
+          </svg>
+          Study site
+        </div>
+      )}
 
-      <div className="site-legend__title">
-        Honeycreeper Infection Rate
-        <InfoTip label="honeycreeper infection rate">
-          Avian malaria is a disease spread by mosquitoes that kills many honeycreepers.
-          Researchers caught honeycreepers, took a small blood sample, and released them. This is
-          the percentage of tested birds that carried malaria.
-        </InfoTip>
-      </div>
-      <PrevalenceRings />
+      {show('size') && (
+        <>
+          <div className="site-legend__title">
+            Honeycreepers Seen Per Count
+            <InfoTip label="honeycreepers seen per count">
+              Hawaiian honeycreepers are native forest birds found only in Hawaiʻi, and many are
+              endangered. Researchers made repeated bird counts at each site, recording every
+              honeycreeper seen or heard. This is the average number per count, a measure of how
+              many honeycreepers live there. <b>Bigger circle = more honeycreepers.</b>
+              {chapterLink(CHAPTER_FOR.size)}
+            </InfoTip>
+          </div>
+          <svg
+            className="site-legend__sizes"
+            width={width}
+            height={height + 16}
+            role="img"
+            aria-label={`Circle sizes for ${legendValues.join(', ')} honeycreepers per count; larger circles mean more honeycreepers`}
+          >
+            {circles.map(({ value, r, cx }) => (
+              <g key={value}>
+                <circle
+                  cx={cx}
+                  cy={height - pad - r}
+                  r={r}
+                  fill="#e6e6e6"
+                  stroke={SITE_MARKER.strokeColor}
+                  strokeWidth={SITE_MARKER.strokeWidth}
+                />
+                <text x={cx} y={height + 12} textAnchor="middle">{value}</text>
+              </g>
+            ))}
+          </svg>
+        </>
+      )}
 
-      <div className="site-legend__title">
-        <i>Culex</i> Caught Per Trap Night
-        <InfoTip label="Culex caught per trap night">
-          <i>Culex quinquefasciatus</i>, the southern house mosquito, is the main carrier of avian
-          malaria in Hawaiʻi. Researchers set traps overnight that attract mosquitoes with carbon
-          dioxide (CO₂). This is the average number of <i>Culex</i> caught per trap per night, a
-          measure of how many mosquitoes are around. <b>Darker orange = more mosquitoes.</b>
-        </InfoTip>
-      </div>
-      <div className="site-legend__bar" style={{ background: gradient }} />
-      <div className="site-legend__labels">
-        {stops.map(([v], i) => (
-          <span key={v}>{i === stops.length - 1 ? `${v}+` : v}</span>
-        ))}
-      </div>
+      {show('ring') && (
+        <>
+          <div className="site-legend__title">
+            Honeycreeper Infection Rate
+            <InfoTip label="honeycreeper infection rate">
+              Avian malaria is a disease spread by mosquitoes that kills many honeycreepers.
+              Researchers caught honeycreepers, took a small blood sample, and released them. This is
+              the percentage of tested birds that carried malaria.
+              {chapterLink(CHAPTER_FOR.ring)}
+            </InfoTip>
+          </div>
+          <PrevalenceRings />
+        </>
+      )}
+
+      {show('color') && (
+        <>
+          <div className="site-legend__title">
+            <i>Culex</i> Caught Per Trap Night
+            <InfoTip label="Culex caught per trap night">
+              <i>Culex quinquefasciatus</i>, the southern house mosquito, is the main carrier of avian
+              malaria in Hawaiʻi. Researchers set traps overnight that attract mosquitoes with carbon
+              dioxide (CO₂). This is the average number of <i>Culex</i> caught per trap per night, a
+              measure of how many mosquitoes are around. <b>Darker orange = more mosquitoes.</b>
+              {chapterLink(CHAPTER_FOR.color)}
+            </InfoTip>
+          </div>
+          <div className="site-legend__bar" style={{ background: gradient }} />
+          <div className="site-legend__labels">
+            {stops.map(([v], i) => (
+              <span key={v}>{i === stops.length - 1 ? `${v}+` : v}</span>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 }
