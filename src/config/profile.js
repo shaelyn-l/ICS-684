@@ -34,7 +34,7 @@ export const PROFILE = {
 // Labels are a parallel set (High / Moderate / Low risk) standing for high risk /
 // episodic / refuge. `fill` is the background band, `marker` the color of site
 // markers in the band.
-export const RISK_KEY_TITLE = 'Avian malaria risk by elevation (approx.)'
+export const RISK_KEY_TITLE = 'Avian Malaria Risk by Elevation'
 export const RISK_BANDS = [
   { id: 'high_risk', label: 'High risk', from: 0, to: 900, fill: '#f8c9b4', marker: '#d6604d' },
   { id: 'episodic', label: 'Moderate risk', from: 900, to: 1500, fill: '#fbe6a8', marker: '#d9a21b' },

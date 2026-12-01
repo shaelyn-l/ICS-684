@@ -13,8 +13,9 @@ import { PERIOD_HEADINGS } from '../config/periods.js'
 import { PROFILE } from '../config/profile.js'
 import StationTooltip from './StationTooltip.jsx'
 import SiteCard from './SiteCard.jsx'
-import { SITE_SUMMARY_METRICS, metres, number, siteMetricValue } from './siteSummary.js'
-import { preloadSpeciesPhotos, speciesListNode } from './siteSpecies.js'
+import SpeciesCard from './SpeciesCard.jsx'
+import { SITE_SUMMARY_METRICS, metres, siteMetricShort } from './siteSummary.js'
+import { preloadSpeciesPhotos } from './siteSpecies.js'
 
 // MapLibre 6 finds its worker relative to its own file, which Vite moves when
 // bundling. Point it at the worker explicitly so dev and build both work.
@@ -389,55 +390,78 @@ class HomeControl {
   onRemove() { this.container.remove() }
 }
 
-// Popup content built as DOM nodes (site names come from data, so no innerHTML).
-// species: the site's honeycreeper list from site_species.json, shown as names and
-// counts (photos are only in the site card).
-function sitePopup(p, summary, period, species) {
-  const root = document.createElement('div')
-  root.className = 'site-popup__stats'
-  const lines = [
-    ['strong', p.site],
-    ['div', p.site_name ?? 'Site name not available'],
-    ['div', `${metres(p.elevation_m)} (${number(p.elevation_min_m)}–${metres(p.elevation_max_m)})`],
-  ]
-  for (const [tag, text] of lines) {
-    const el = document.createElement(tag)
-    el.textContent = text
-    root.appendChild(el)
+// Hover popup content, kept compact so it fits beside the site without covering the
+// map: site and elevation, the season, one row per measure (value only; sample sizes
+// are in the site card), and a hint to click for the full card, which also has the
+// honeycreeper species photos. Built as DOM nodes (site names come from data, so no
+// innerHTML).
+function sitePopup(p, summary, period) {
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text != null) node.textContent = text
+    return node
   }
+  const layout = el('div', 'site-popup')
 
-  const periodHeading = document.createElement('div')
-  periodHeading.className = 'site-popup__period'
-  periodHeading.textContent = PERIOD_HEADINGS[period]
-  root.appendChild(periodHeading)
+  const header = el('div', 'site-popup__header')
+  const title = el('div', 'site-popup__title')
+  title.append(el('strong', null, p.site), ` · ${p.site_name ?? 'Site name not available'}`)
+  header.append(title, el('div', 'site-popup__elevation', metres(p.elevation_m)))
+  layout.append(header, el('div', 'site-popup__period', PERIOD_HEADINGS[period]))
 
-  const data = document.createElement('dl')
-  data.className = 'site-popup__data'
+  const rows = el('dl', 'site-popup__rows')
   for (const metric of SITE_SUMMARY_METRICS) {
-    const label = document.createElement('dt')
-    label.textContent = metric.label
-    const value = document.createElement('dd')
-    value.textContent = summary ? siteMetricValue(p.site, summary, metric) : 'No data'
-    data.append(label, value)
+    const { text, missing } = siteMetricShort(p.site, summary, metric)
+    // Label worded like the site key; "Culex" in italics there too.
+    const label = el('dt')
+    const name = metric.short ?? metric.label
+    if (name.startsWith('Culex ')) label.append(el('i', null, 'Culex'), name.slice('Culex'.length))
+    else label.textContent = name
+    rows.append(label, el('dd', missing ? 'is-missing' : null, text))
   }
-  root.appendChild(data)
-  // The species list goes below the stats, one line per species.
-  const layout = document.createElement('div')
-  layout.className = 'site-popup'
-  layout.append(root, speciesListNode(species))
+  layout.append(rows, el('div', 'site-popup__hint', 'Click the site for details →'))
   return layout
 }
 
-// Popup anchor for a site at screen point `point`: open toward the side with more
-// room (the profile strip covers the bottom of the map), and lean away from the left
-// or right edge so the wide popup isn't cut off.
-function popupAnchor(map, point) {
-  const { width, height } = map.getCanvas().getBoundingClientRect()
+// Measures the hover popup's content before it opens: the same element inside a
+// hidden .maplibregl-popup-content box, so the popup's own CSS applies.
+function measurePopupContent(content) {
+  const box = document.createElement('div')
+  box.className = 'maplibregl-popup-content'
+  box.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0'
+  box.appendChild(content)
+  document.body.appendChild(box)
+  const { width, height } = box.getBoundingClientRect()
+  box.remove()
+  return { width, height }
+}
+
+// Popup anchor for a site at screen point `point`, given the popup's size and its
+// offset from the site. The visible map is above the profile strip and left of the
+// side panel. Prefer opening above or below (whichever has more room), leaning
+// away from the nearer side edge. If it doesn't fit above or below, open beside the
+// site (left or right, vertically centered) when that fits. Otherwise fall back to
+// the roomier of above/below.
+const POPUP_MARGIN = 8 // px kept clear of the map's visible edges
+
+function popupAnchor(map, point, size, offset) {
+  const { width: mapWidth, height } = map.getCanvas().getBoundingClientRect()
   const visibleHeight = height - profileOffset()
-  const vertical = point.y > visibleHeight / 2 ? 'bottom' : 'top'
-  if (point.x < width * 0.3) return `${vertical}-left`
-  if (point.x > width * 0.7) return `${vertical}-right`
-  return vertical
+  const panel = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel-offset')) || 0
+  const visibleWidth = mapWidth - panel
+  const above = point.y - offset - POPUP_MARGIN
+  const below = visibleHeight - point.y - offset - POPUP_MARGIN
+  const vertical = above >= below ? 'bottom' : 'top' // 'bottom' anchor = popup above the site
+  const lean = point.x < visibleWidth * 0.3 ? '-left' : point.x > visibleWidth * 0.7 ? '-right' : ''
+  if (Math.max(above, below) >= size.height) return vertical + lean
+
+  const halfFits = point.y - size.height / 2 >= POPUP_MARGIN
+    && point.y + size.height / 2 <= visibleHeight - POPUP_MARGIN
+  const left = point.x - offset - POPUP_MARGIN
+  const right = visibleWidth - point.x - offset - POPUP_MARGIN
+  if (halfFits && Math.max(left, right) >= size.width) return right >= left ? 'left' : 'right'
+  return vertical + lean
 }
 
 // focus: { site, id } — a request to focus a site (site = null for the overview).
@@ -453,10 +477,15 @@ function popupAnchor(map, point) {
 // highlight: sites a story chapter spotlights (null in Explore), dimmed like hover.
 // showStations: false hides the station dots (a story chapter can ask for this).
 // callouts: [{ site, text }] short labels pinned above sites (a story chapter's), or null.
+// onSpeciesOverflow(site): the zoomed-in site's species card doesn't fit without scrolling.
+// emphasizeCards: a story chapter is about the left-column cards (numbered badges,
+// a staggered glow, species card expanded). activeCard: 1 or 2 when a stepped chapter
+// is on one card (that card is highlighted and flashes, the other fades), or null.
 export default function Map({
   sites, focus, onFocusSite, hoverDisabled, period,
   hoveredSite, onHoverSite, profileLine, showProfileLine, encodings,
-  highlight = null, showStations = true, callouts = null,
+  highlight = null, showStations = true, callouts = null, onSpeciesOverflow, emphasizeCards = false,
+  activeCard = null,
 }) {
   const sizeOn = encodings.includes('size')
   const colorOn = encodings.includes('color')
@@ -572,21 +601,24 @@ export default function Map({
         const site = feature.properties.site
         popupRef.current?.popup.remove()
         const selectedPeriod = periodRef.current
+        const content = sitePopup(
+          feature.properties,
+          siteSummariesRef.current[selectedPeriod]?.[site],
+          selectedPeriod,
+        )
+        const offset = ringOuterRadius(feature.properties.marker_radius + SITE_MARKER.hoverGrow) + 4
+        const anchor = popupAnchor(map, map.project(feature.geometry.coordinates),
+          measurePopupContent(content), offset)
         const popup = new Popup({
           maxWidth: 'none', // width set by .site-popup
           closeButton: false,
           closeOnClick: false,
           className: 'site-hover-popup',
-          anchor: popupAnchor(map, map.project(feature.geometry.coordinates)),
-          offset: ringOuterRadius(feature.properties.marker_radius + SITE_MARKER.hoverGrow) + 4,
+          anchor,
+          offset,
         })
           .setLngLat(feature.geometry.coordinates)
-          .setDOMContent(sitePopup(
-            feature.properties,
-            siteSummariesRef.current[selectedPeriod]?.[site],
-            selectedPeriod,
-            siteSpeciesRef.current[site],
-          ))
+          .setDOMContent(content)
         popup.on('close', () => {
           if (popupRef.current?.popup === popup) popupRef.current = null
         })
@@ -639,7 +671,6 @@ export default function Map({
       currentPopup.properties,
       siteSummariesRef.current[period]?.[currentPopup.site],
       period,
-      siteSpeciesRef.current[currentPopup.site],
     ))
   }, [period, ready, sites, sizeOn])
 
@@ -737,13 +768,25 @@ export default function Map({
     <>
       <div ref={containerRef} className="map" />
       {ready && focusedSiteProps && (
-        <SiteCard
-          site={focusedSiteProps}
-          summary={siteSummariesRef.current[period]?.[focus.site]}
-          species={siteSpeciesRef.current[focus.site]}
-          period={period}
-          onBack={() => onFocusSite(null)}
-        />
+        // Left column: season measures (site card) above all-seasons species.
+        <div
+          className={`site-cards${emphasizeCards ? ' is-emphasized' : ''}${activeCard ? ` focus-card-${activeCard}` : ''}`}
+          style={{ width: SITE_CARD.width, top: SITE_CARD.inset, left: SITE_CARD.inset }}
+        >
+          <SiteCard
+            site={focusedSiteProps}
+            summary={siteSummariesRef.current[period]?.[focus.site]}
+            period={period}
+            onBack={() => onFocusSite(null)}
+            badge={emphasizeCards ? 1 : null}
+          />
+          <SpeciesCard
+            species={siteSpeciesRef.current[focus.site]}
+            onOverflow={() => onSpeciesOverflow?.(focus.site)}
+            forceOpen={emphasizeCards}
+            badge={emphasizeCards ? 2 : null}
+          />
+        </div>
       )}
       {hover && !hoverDisabled && <StationTooltip {...hover} />}
     </>

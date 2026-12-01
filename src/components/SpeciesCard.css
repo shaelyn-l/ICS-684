@@ -1,0 +1,52 @@
+/* Shared card look (border, padding, font) comes from .species-card in SiteCard.css.
+   Here: the header stays visible and only the body scrolls when space is short. */
+.species-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 52px;
+  overflow: hidden;
+}
+
+.species-card__header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.species-card__title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.species-card__period {
+  display: block;
+  color: #555555;
+  font-size: 12px;
+}
+
+.species-card__toggle {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.species-card__header:focus-visible {
+  outline: 2px solid #1f4e79;
+  outline-offset: 2px;
+}
+
+.species-card__body {
+  min-height: 0;
+  margin-top: 8px;
+  overflow-y: auto;
+}

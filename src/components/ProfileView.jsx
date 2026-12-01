@@ -90,10 +90,37 @@ function placeLabels(points, plotWidth) {
 // other sites dim; hover wins while the pointer is over a site.
 export default function ProfileView({
   profile, hoveredSite, focusedSite, onHoverSite, onSelectSite, showLine, onToggleLine,
-  highlight = null,
+  highlight = null, collapseRequest = 0, restoreRequest = 0, emphasizeBands = false,
 }) {
   const spotlight = hoveredSite ? [hoveredSite] : highlight?.length ? highlight : null
   const [open, setOpen] = useState(() => window.innerWidth >= PROFILE.collapsedBelow)
+  // The app can ask the strip to minimize (collapseRequest: a new number each time),
+  // e.g. so a zoomed-in site's cards fit, and later to come back (restoreRequest).
+  // It only comes back if it was minimized that way and the reader hasn't used the
+  // toggle since; the reader's own choice always wins.
+  const autoClosedRef = useRef(false)
+  useEffect(() => {
+    if (!collapseRequest) return
+    setOpen((o) => {
+      if (o) autoClosedRef.current = true
+      return false
+    })
+  }, [collapseRequest])
+  useEffect(() => {
+    if (!restoreRequest || !autoClosedRef.current) return
+    autoClosedRef.current = false
+    setOpen(true)
+  }, [restoreRequest])
+  // A story chapter can point readers at the risk bands (emphasizeBands): the strip
+  // opens if it was minimized, the bands pulse and are labeled, and everything else
+  // in the chart fades back.
+  useEffect(() => {
+    if (emphasizeBands) setOpen(true)
+  }, [emphasizeBands])
+  const toggleOpen = () => {
+    autoClosedRef.current = false
+    setOpen((o) => !o)
+  }
   const bodyRef = useRef(null)
   const [width, setWidth] = useState(0)
   const [lineInfoOpen, setLineInfoOpen] = useState(false) // the "what is this line" tooltip
@@ -145,7 +172,13 @@ export default function ProfileView({
       ticks: range(0, visibleTopM + 1, yTickStep),
       bands: RISK_BANDS.map((b) => ({
         ...b, y1: Math.max(0, y(Math.min(b.to, visibleTopM))), y2: y(b.from),
+        // Where the band's name goes when bands are emphasized: in the upper part of
+        // the band (so it clears the low ground near the coast and the site markers),
+        // or 500 m above the floor of the open-topped band.
+        labelY: y(Number.isFinite(b.to) ? b.from + 0.7 * (b.to - b.from) : b.from + 500),
       })),
+      // Between BRY (about 19% along) and WAI (about 47%), where no sites sit.
+      bandLabelX: Math.round(plotW * 0.26),
       sites: placeLabels(spreadMarkers(sites, plotW), plotW),
       summit: { x: x(totalKm), y: y(Math.max(0, profile.summit.elevation_m)) },
       key: keyLayout(),
@@ -168,7 +201,7 @@ export default function ProfileView({
         aria-expanded={open}
         aria-controls="profile-view-body"
         title={open ? 'Hide Study Site Elevations' : 'Show Study Site Elevations'}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggleOpen}
       >
         <span aria-hidden="true">{open ? '▾' : '▴'}</span>
         <span className="visually-hidden">{open ? 'Close Study Site Elevations' : 'Open Study Site Elevations'}</span>
@@ -213,11 +246,16 @@ export default function ProfileView({
         </div>
         <div ref={bodyRef} className="profile-view__chart">
         {chart && (
-          <svg width={width} height={PROFILE.height - PROFILE.headerHeight} className="profile-view__svg">
+          <svg
+            width={width}
+            height={PROFILE.height - PROFILE.headerHeight}
+            className={`profile-view__svg${emphasizeBands ? ' is-band-emphasis' : ''}`}
+          >
             <g transform={`translate(${margin.left},${margin.top})`}>
               {/* Risk bands behind everything, low (warm) to high (cool). */}
               {chart.bands.map((b) => b.y2 > b.y1 && (
-                <rect key={b.id} x={0} y={b.y1} width={chart.plotW} height={b.y2 - b.y1} fill={b.fill} />
+                <rect key={b.id} className="profile-view__band" x={0} y={b.y1} width={chart.plotW}
+                  height={b.y2 - b.y1} fill={b.fill} />
               ))}
 
               {/* Elevation axis, a tick every 500 m. */}
@@ -236,6 +274,23 @@ export default function ProfileView({
               <text className="profile-view__end-label" x={chart.summit.x} y={chart.summit.y - 7} textAnchor="end">
                 Mauna Loa Summit
               </text>
+
+              {/* Band emphasis (story chapter): dashed edges between bands, and each
+                  band's name written in it. Drawn over the ground so they stay visible. */}
+              {emphasizeBands && (
+                <g className="profile-view__band-callouts" aria-hidden="true">
+                  {chart.bands.filter((b) => b.y2 < chart.plotH).map((b) => (
+                    <line key={`edge-${b.id}`} className="profile-view__band-edge"
+                      x1={0} x2={chart.plotW} y1={b.y2} y2={b.y2} />
+                  ))}
+                  {chart.bands.map((b) => (
+                    <text key={`label-${b.id}`} className="profile-view__band-label"
+                      x={chart.bandLabelX} y={b.labelY} dy="0.35em" fill={b.marker}>
+                      {b.label}
+                    </text>
+                  ))}
+                </g>
+              )}
 
               {/* Risk band key, boxed, in the empty sky at the upper left. */}
               <g className="profile-view__key" transform="translate(8,6)">

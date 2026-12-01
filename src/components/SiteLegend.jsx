@@ -60,6 +60,21 @@ export default function SiteLegend({ encodings = ENCODINGS, onOpenChapter = null
         </div>
       )}
 
+      {show('ring') && (
+        <>
+          <div className="site-legend__title">
+            Honeycreeper Infection Rate
+            <InfoTip label="honeycreeper infection rate">
+              Avian malaria is a disease spread by mosquitoes that kills many honeycreepers.
+              Researchers caught honeycreepers, took a small blood sample, and released them. This is
+              the percentage of tested birds that carried malaria.
+              {chapterLink(CHAPTER_FOR.ring)}
+            </InfoTip>
+          </div>
+          <PrevalenceRings />
+        </>
+      )}
+
       {show('size') && (
         <>
           <div className="site-legend__title">
@@ -93,21 +108,6 @@ export default function SiteLegend({ encodings = ENCODINGS, onOpenChapter = null
               </g>
             ))}
           </svg>
-        </>
-      )}
-
-      {show('ring') && (
-        <>
-          <div className="site-legend__title">
-            Honeycreeper Infection Rate
-            <InfoTip label="honeycreeper infection rate">
-              Avian malaria is a disease spread by mosquitoes that kills many honeycreepers.
-              Researchers caught honeycreepers, took a small blood sample, and released them. This is
-              the percentage of tested birds that carried malaria.
-              {chapterLink(CHAPTER_FOR.ring)}
-            </InfoTip>
-          </div>
-          <PrevalenceRings />
         </>
       )}
 

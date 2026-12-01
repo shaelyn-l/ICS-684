@@ -88,33 +88,69 @@ body,
   color: #1a1a1a;
 }
 
-.maplibregl-popup-content strong {
-  font-size: 15px;
+/* Compact site hover popup: header, season, one row per measure (label left, value
+   right), species list (SpeciesStrip.css), and a click hint. */
+.maplibregl-popup-content .site-popup {
+  width: 300px; /* fits the key-worded measure labels on one line each */
+  font-size: 12.5px;
+  line-height: 1.35;
 }
 
-.maplibregl-popup-content .site-popup__period {
-  margin-top: 8px;
+.site-popup__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.site-popup__title {
+  min-width: 0;
+}
+
+.site-popup__title strong {
+  font-size: 14px;
+}
+
+.site-popup__elevation {
+  flex-shrink: 0;
+  color: #444444;
+}
+
+.site-popup__period {
+  margin-top: 2px;
+  color: #555555;
+  font-size: 11.5px;
+}
+
+.site-popup__rows {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  margin: 6px 0 0;
   padding-top: 6px;
   border-top: 1px solid #e3e3e3;
+}
+
+.site-popup__rows dt {
   font-weight: 600;
 }
 
-.maplibregl-popup-content .site-popup__data {
-  margin: 3px 0 0;
-}
-
-.maplibregl-popup-content .site-popup__data dt {
-  margin-top: 5px;
-  font-weight: 600;
-}
-
-.maplibregl-popup-content .site-popup__data dd {
+.site-popup__rows dd {
   margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Site popup: stats, then honeycreeper names and counts (.species-strip) below. */
-.maplibregl-popup-content .site-popup {
-  width: 260px;
+.site-popup__rows dd.is-missing {
+  color: #777777;
+  font-style: italic;
+}
+
+.site-popup__hint {
+  margin-top: 6px;
+  color: #1f4e79;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 /* Story callouts (Step 6.5): a label box with a leader line down to its site. They
@@ -142,4 +178,63 @@ body,
   width: 1.5px;
   height: 26px;
   background: #1a1a1a;
+}
+
+/* Numbered badge: on a card a story chapter refers to, and in the chapter text that
+   refers to it ("① the site card"), so words and screen match. */
+.story-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #1f4e79;
+  color: #ffffff;
+  font: 700 11px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  vertical-align: 2px;
+}
+
+/* Season banner (a story chapter whose steps switch seasons): centered at the top of
+   the visible map. It's re-created at each switch, so it pops in again each time. */
+.season-banner {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: calc((100% - var(--panel-offset, 0px)) / 2);
+  padding: 7px 14px;
+  border: 2px solid #1f4e79;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+  color: #1a1a1a;
+  font: 14px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: season-banner-in 0.6s ease-out;
+}
+
+@keyframes season-banner-in {
+  0% { opacity: 0; transform: translate(-50%, -12px) scale(0.9); }
+  60% { opacity: 1; transform: translate(-50%, 2px) scale(1.05); }
+  100% { transform: translate(-50%, 0) scale(1); }
+}
+
+/* Season name chip at the start of a step's paragraph, matching the banner. */
+.season-chip {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #1f4e79;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-banner {
+    animation: none;
+  }
 }

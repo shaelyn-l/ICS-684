@@ -12,6 +12,17 @@ import { STORY_IMAGES } from './images.jsx'
 //   showProfileLine (optional): true/false shows or hides the profile line for this
 //     chapter; the reader's own setting comes back afterwards.
 //   stations (optional): false hides the station dots for this chapter.
+//   emphasizeBands (optional): true points readers at the risk bands in the Study
+//     Site Elevations strip (opens it, pulses and labels the bands, fades the rest).
+//   emphasizeCards (optional): true points readers at the left-column cards of the
+//     zoomed-in site (numbered badges 1 and 2, a staggered glow, species card
+//     expanded, profile strip minimized). Use with a site. In the text, refer to the
+//     cards with <span className="story-badge">1</span> and ...>2</span>.
+//   steps (optional): [{ card, text }] splits a chapter into steps. `text` above is
+//     shown first; each Next reveals the next step's paragraph (earlier ones fade)
+//     before moving to the next chapter. With emphasizeCards, `card` (1 or 2) is the
+//     card highlighted during that step. A step can also set its own `period`
+//     (season); then a banner on the map names the season at each step.
 //   callouts (optional): [{ site, text }] short labels pinned above sites on the
 //     map for this chapter (hidden in Explore mode).
 //   images (optional): pictures shown under the chapter text, from STORY_IMAGES in
@@ -52,14 +63,14 @@ export const CHAPTERS = [
     text: (
       <>
         <p>
-          The nine sites climb the mountain, from 41 m above sea level at MAL to 1,786 m at SOL.
+          The nine sites climb the mountain, from 41 m above sea level at Malama Ki Forest Reserve (MAL) to 1,786 m at Solomon's Watering Hole (SOL).
           The strip below the map is a side view of that slope, taken along the dashed line on the
           map.
         </p>
         <p>
           Air gets cooler as you climb. The malaria parasite can't develop inside a mosquito below
           about 13°C, so cool, high forest can be a refuge for birds. The colored bands show
-          roughly where risk is high, moderate or low.
+         where risk is high, moderate or low.
         </p>
       </>
     ),
@@ -67,6 +78,7 @@ export const CHAPTERS = [
     period: 'all',
     encodings: [],
     showProfileLine: true,
+    emphasizeBands: true,
   },
   {
     id: 'culex',
@@ -80,15 +92,15 @@ export const CHAPTERS = [
         </p>
         <p>
           You might expect the warm lowlands to have the most. Instead, catches peaked partway up
-          the slope: about 2 per trap night at PUU and 1 at WAI and COO, against 0.15 at MAL. At
-          the top, CJR and SOL caught almost none.
+          the slope at Pu'u Unit (PUU), Waiakea Forest Reserve (WAI) and Cooper Center (COO). At
+          the top, CJ Ralph (CJR) and Solomon's Watering Hole (SOL) caught almost none.
         </p>
       </>
     ),
     site: null,
     period: 'all',
     encodings: ['color'],
-    highlight: ['MAL', 'WAI', 'COO', 'PUU'],
+    highlight: ['WAI', 'COO', 'PUU', 'CJR', 'SOL'],
     images: [STORY_IMAGES.culex],
   },
   {
@@ -124,7 +136,7 @@ export const CHAPTERS = [
         <p>
           A parasite in the gut means the mosquito is <strong>infected</strong>: it has fed on a
           sick bird. A parasite in the salivary glands means it is <strong>infectious</strong>: it
-          can pass malaria on with every bite. Not every gut infection gets that far. The mosquito
+          can pass malaria on with every bite. The parasite starts in the gut and moves to the salivar glands. Not every gut infection gets that far. The mosquito
           may die first, or it may be too cold for the parasite to develop.
         </p>
       </>
@@ -179,25 +191,81 @@ export const CHAPTERS = [
     highlight: ['CJR', 'SOL'],
   },
   {
-    id: 'seasons',
-    title: 'Seasons shift the picture',
+    id: 'refuge-up-close',
+    title: 'A refuge up close',
     text: (
       <>
         <p>
-          So far the map has combined all seasons. This is the dry season only (May–October), with
-          all three measures together.
-        </p>
-        <p>
-          Watch the middle of the slope: PUU's traps caught about 2.9 <i>Culex</i> per night in dry
-          seasons, compared with 0.7 in rainy seasons. Risk changes through the year, so the line
-          between dangerous and safer forest isn't fixed. In Explore mode you can step through
-          each season from 2002 to 2004.
+          This is SOL, the highest site. The cards on the left are its report card.
         </p>
       </>
     ),
+    // Two steps: Next reveals the second paragraph and moves the highlight from the
+    // site card (1) to the species card (2).
+    steps: [
+      {
+        card: 1,
+        text: (
+          <p>
+            <span className="story-badge">1</span>The site card: only 4.8% of the honeycreepers
+            tested here carried malaria, observers saw about 11.4 per count, and traps caught almost
+            no <i>Culex</i> in 2,549 nights. These numbers change with the season buttons.
+          </p>
+        ),
+      },
+      {
+        card: 2,
+        text: (
+          <p>
+            <span className="story-badge">2</span>The honeycreepers recorded here are across all
+            seasons, including rare ʻAkiapōlāʻau and
+            Hawaiʻi ʻĀkepa. Hover a bird to find it in the share bar.
+          </p>
+        ),
+      },
+    ],
+    site: 'SOL',
+    period: 'all',
+    emphasizeCards: true,
+  },
+  {
+    id: 'seasons',
+    title: 'Seasons shift the picture',
+    text: (
+      <p>
+        So far the map has combined all seasons. Now the circles show <i>Culex</i> only, one
+        season at a time. Watch the three mid-slope sites as you press Next.
+      </p>
+    ),
+    // Two steps that switch the season (dry, then rainy); the banner on the map and the
+    // circle colors change with each.
+    steps: [
+      {
+        period: 'dry',
+        text: (
+          <p>
+            <span className="season-chip">Dry season · May–Oct</span>
+            Mid-slope traps were busiest: about 2.9 <i>Culex</i> per night at PUU, 1.8 at WAI and
+            1.3 at COO.
+          </p>
+        ),
+      },
+      {
+        period: 'wet',
+        text: (
+          <p>
+            <span className="season-chip">Rainy season · Nov–Apr</span>
+            The same sites caught far fewer: about 0.7 at PUU, 0.4 at WAI and 0.5 at COO. Risk
+            changes through the year, so the line between dangerous and safer forest isn't fixed.
+            In Explore mode you can step through each season from 2002 to 2004.
+          </p>
+        ),
+      },
+    ],
     site: null,
     period: 'dry',
-    highlight: ['PUU'],
+    encodings: ['color'],
+    highlight: ['WAI', 'COO', 'PUU'],
   },
   {
     id: 'explore',
