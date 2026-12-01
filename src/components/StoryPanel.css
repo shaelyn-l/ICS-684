@@ -108,3 +108,39 @@
   color: #777777;
   font-size: 11px;
 }
+
+/* Stepped chapters: the current step's paragraph is highlighted (and flashes in) to
+   match the card it's about; earlier steps stay above, faded. */
+.story-panel__step {
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  transition: opacity 250ms ease, background-color 250ms ease;
+}
+
+.story-panel__step p {
+  margin: 0;
+}
+
+.story-panel__step.is-active {
+  border-left-color: #1f4e79;
+  background: #e8f0f8;
+  animation: story-step-flash 0.9s ease-in-out 2;
+}
+
+.story-panel__step.is-past {
+  opacity: 0.55;
+}
+
+@keyframes story-step-flash {
+  50% { background: #c9dcef; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-panel__step,
+  .story-panel__step.is-active {
+    transition: none;
+    animation: none;
+  }
+}

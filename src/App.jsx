@@ -12,6 +12,7 @@ import WelcomeCard from './components/WelcomeCard.jsx'
 import { ENCODINGS, SITES_URL } from './config/map.js'
 import { TABS } from './config/tabs.js'
 import { CHAPTERS } from './config/chapters.jsx'
+import { PERIOD_HEADINGS } from './config/periods.js'
 import { PROFILE_URL } from './config/profile.js'
 
 // The welcome card's choice ('story' or 'explore') is kept for the browser session
@@ -58,21 +59,44 @@ export default function App() {
   const [mode, setMode] = useState(() => (readWelcomeChoice() === 'explore' ? 'explore' : 'story'))
   const [showWelcome, setShowWelcome] = useState(() => !readWelcomeChoice())
   const [chapterIndex, setChapterIndex] = useState(0)
-  const goToChapter = useCallback((i) => {
+  // Step within the chapter, for chapters with `steps` (each step reveals the next
+  // paragraph and moves the highlight); 0 for chapters without steps.
+  const [chapterStep, setChapterStep] = useState(0)
+  // Season for a chapter step: a step can set its own `period` (e.g. dry, then wet),
+  // otherwise the chapter's.
+  const periodFor = (i, step) => CHAPTERS[i].steps?.[step]?.period ?? CHAPTERS[i].period
+  const goToChapter = useCallback((i, step = 0) => {
     if (i < 0 || i >= CHAPTERS.length) return
     setChapterIndex(i)
+    setChapterStep(step)
     setLineOverrideOff(false)
     focusSite(CHAPTERS[i].site)
-    setPeriod(CHAPTERS[i].period)
+    setPeriod(periodFor(i, step))
   }, [focusSite])
+  // Moves to another step of the current chapter (no camera move), applying its season.
+  const goToStep = useCallback((step) => {
+    setChapterStep(step)
+    setPeriod(periodFor(chapterIndex, step))
+  }, [chapterIndex])
+  // Next / Back (buttons and arrow keys): through a chapter's steps first, then on to
+  // the next chapter. Going back into a chapter with steps lands on its last step.
+  const lastStep = (i) => Math.max(0, (CHAPTERS[i]?.steps?.length ?? 1) - 1)
+  const storyNext = useCallback(() => {
+    if (chapterStep < lastStep(chapterIndex)) goToStep(chapterStep + 1)
+    else goToChapter(chapterIndex + 1)
+  }, [chapterIndex, chapterStep, goToChapter, goToStep])
+  const storyBack = useCallback(() => {
+    if (chapterStep > 0) goToStep(chapterStep - 1)
+    else if (chapterIndex > 0) goToChapter(chapterIndex - 1, lastStep(chapterIndex - 1))
+  }, [chapterIndex, chapterStep, goToChapter, goToStep])
   // Switching to Explore leaves the map where it is; switching back to Story returns
   // to the chapter you left (its camera and season).
   const changeMode = useCallback((next) => {
     if (next === mode) return
     setMode(next)
     setLineOverrideOff(false)
-    if (next === 'story') goToChapter(chapterIndex)
-  }, [mode, chapterIndex, goToChapter])
+    if (next === 'story') goToChapter(chapterIndex, chapterStep)
+  }, [mode, chapterIndex, chapterStep, goToChapter])
   // Welcome card (Step 6.5): Story starts at chapter 1 (already showing underneath);
   // Explore switches modes. Either way the choice is remembered for the session.
   const chooseWelcome = useCallback((choice) => {
@@ -92,12 +116,22 @@ export default function App() {
   // in Explore mode.
   const chapter = mode === 'story' ? CHAPTERS[chapterIndex] : null
   const encodings = chapter?.encodings ?? ENCODINGS
+  // A chapter whose steps change the season shows a banner on the map naming the
+  // season, re-announced (and animated in) at each step, so the switch is obvious.
+  const seasonBanner = chapter?.steps?.some((s) => s.period) ? PERIOD_HEADINGS[period] : null
+  // In a stepped chapter, the left-column card the current step is about (1 or 2).
+  const activeCard = chapter?.steps?.[chapterStep]?.card ?? null
   // Step 6.3: sites the chapter spotlights (the rest dim, on the map and in the
   // profile strip), and whether station dots show. Explore: no spotlight, stations on.
   const highlight = chapter?.highlight ?? null
   const showStations = chapter?.stations ?? true
   // Step 6.5: short labels pinned to sites, only in their chapter.
   const callouts = chapter?.callouts ?? null
+  // A chapter can point at the risk bands in the profile strip.
+  const emphasizeBands = !!chapter?.emphasizeBands
+  // A chapter about the left-column site cards: badges and glow on the cards, and the
+  // profile strip minimized so both cards fit (see the strip effects below).
+  const emphasizeCards = !!chapter?.emphasizeCards
   // A chapter can set the profile line (showProfileLine). The reader's own checkbox
   // setting is kept underneath and comes back when the chapter ends. Using the
   // checkbox during a chapter overrides the chapter until the next chapter.
@@ -107,6 +141,28 @@ export default function App() {
     setShowProfileLine(on)
     setLineOverrideOff(true)
   }, [])
+
+  // Profile strip auto-minimize: when a zoomed-in site's species card would need to
+  // scroll, minimize the strip so the site cards fit; going back to the overview
+  // brings it back (unless the reader used the strip's toggle in between).
+  const [profileCollapse, setProfileCollapse] = useState(0)
+  const [profileRestore, setProfileRestore] = useState(0)
+  const onSpeciesOverflow = useCallback(() => setProfileCollapse((n) => n + 1), [])
+  useEffect(() => {
+    if (!focus.site) setProfileRestore((n) => n + 1)
+  }, [focus.site])
+  // A chapter about the site cards minimizes the strip; leaving it brings the strip
+  // back (same rule: only if the reader didn't use the strip's toggle meanwhile).
+  const cardsChapterSeen = useRef(false)
+  useEffect(() => {
+    if (emphasizeCards) {
+      cardsChapterSeen.current = true
+      setProfileCollapse((n) => n + 1)
+    } else if (cardsChapterSeen.current) {
+      cardsChapterSeen.current = false
+      setProfileRestore((n) => n + 1)
+    }
+  }, [emphasizeCards])
 
   // Top bar page open in the overlay (tab id or null), and the control that opened
   // it, so focus can go back there on close.
@@ -135,11 +191,12 @@ export default function App() {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
       if (e.target.closest?.('input, textarea, select, [contenteditable], [role="separator"], .maplibregl-canvas')) return
       e.preventDefault()
-      goToChapter(chapterIndex + (e.key === 'ArrowRight' ? 1 : -1))
+      if (e.key === 'ArrowRight') storyNext()
+      else storyBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [focusSite, activeTab, showWelcome, mode, chapterIndex, goToChapter])
+  }, [focusSite, activeTab, showWelcome, mode, storyNext, storyBack])
 
   return (
     <>
@@ -159,6 +216,9 @@ export default function App() {
           highlight={highlight}
           showStations={showStations}
           callouts={callouts}
+          onSpeciesOverflow={onSpeciesOverflow}
+          emphasizeCards={emphasizeCards}
+          activeCard={activeCard}
         />
         <ProfileView
           profile={profile}
@@ -169,6 +229,9 @@ export default function App() {
           showLine={profileLineShown}
           onToggleLine={toggleProfileLine}
           highlight={highlight}
+          emphasizeBands={emphasizeBands}
+          collapseRequest={profileCollapse}
+          restoreRequest={profileRestore}
         />
         <SidePanel
           mode={mode}
@@ -177,7 +240,9 @@ export default function App() {
             <StoryPanel
               chapters={CHAPTERS}
               index={chapterIndex}
-              onGoTo={goToChapter}
+              step={chapterStep}
+              onNext={storyNext}
+              onBack={storyBack}
               onFinish={() => changeMode('explore')}
             />
           }
@@ -200,6 +265,11 @@ export default function App() {
             />
           }
         />
+        {seasonBanner && (
+          <div key={period} className="season-banner" role="status">
+            Now showing: <strong>{seasonBanner}</strong>
+          </div>
+        )}
         {showWelcome && (
           <WelcomeCard onStory={() => chooseWelcome('story')} onExplore={() => chooseWelcome('explore')} />
         )}

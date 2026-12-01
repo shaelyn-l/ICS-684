@@ -1,20 +1,27 @@
-// Honeycreeper species for a site (site_species.json + SPECIES_PHOTOS), shared by
-// the hover popup (names and counts only, built as DOM nodes in Map.jsx) and the
-// site card (with photos, SpeciesStrip.jsx). Both use the .species-strip styles in
-// SpeciesStrip.css.
+// Honeycreeper species for a site (site_species.json + SPECIES_PHOTOS), shown with
+// photos in the site card (SpeciesStrip.jsx, styles in SpeciesStrip.css).
 import { SPECIES_PHOTOS } from '../config/images.jsx'
 import { number } from './siteSummary.js'
 
-export const SPECIES_HEADING = 'Honeycreepers recorded here'
+export const SPECIES_HEADING = 'Honeycreepers Recorded Here'
 export const SPECIES_PERIOD = 'May 2002 – Oct 2004'
 
-// Below this many detections in the bird counts a species is marked "rare here".
-export const RARE_BELOW = 10
+// A site's species, most detections first, each with its share of all the
+// honeycreeper detections at that site (0–1). The site card draws the share as an
+// abundance bar, so how common or rare a species is reads at a glance.
+export function speciesByAbundance(species) {
+  const total = species.reduce((sum, s) => sum + s.count_detections, 0)
+  return [...species]
+    .sort((a, b) => b.count_detections - a.count_detections)
+    .map((s) => ({ ...s, share: total ? s.count_detections / total : 0 }))
+}
 
-// Detections in the counts, e.g. "1,616 seen" or "1 seen · rare here".
+// Share as a label: "59%", or "<1%" for tiny shares (never "0%" for a species seen).
+export const shareLabel = (share) => (share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`)
+
+// Detections in the counts and share of the site's honeycreepers, e.g. "1,619 seen · 59%".
 export function speciesCaption(s) {
-  const seen = `${number(s.count_detections)} seen`
-  return s.count_detections < RARE_BELOW ? `${seen} · rare here` : seen
+  return `${number(s.count_detections)} seen · ${shareLabel(s.share)}`
 }
 
 // Full detail for a tooltip: counts, mist nets, photo credit.
@@ -33,41 +40,4 @@ export const speciesPhoto = (code) => SPECIES_PHOTOS[code] ?? null
 // Starts loading every species photo, so they're cached before a site card opens.
 export function preloadSpeciesPhotos() {
   for (const { src } of Object.values(SPECIES_PHOTOS)) new Image().src = src
-}
-
-// DOM version for the MapLibre hover popup: a text list of names and counts, no
-// photos (those show in the site card once the site is clicked). Site data comes
-// from files, so no innerHTML.
-export function speciesListNode(species) {
-  const root = document.createElement('div')
-  root.className = 'species-strip is-text'
-  const heading = document.createElement('div')
-  heading.className = 'species-strip__heading'
-  heading.textContent = `${SPECIES_HEADING} · ${SPECIES_PERIOD}`
-  root.appendChild(heading)
-
-  if (!species?.length) {
-    const none = document.createElement('div')
-    none.className = 'species-strip__none'
-    none.textContent = species ? 'No honeycreepers recorded' : 'Species list not available'
-    root.appendChild(none)
-    return root
-  }
-
-  const list = document.createElement('ul')
-  list.className = 'species-strip__list'
-  for (const s of species) {
-    const item = document.createElement('li')
-    item.className = 'species-strip__item'
-    const name = document.createElement('div')
-    name.className = 'species-strip__name'
-    name.textContent = s.common_name
-    const caption = document.createElement('div')
-    caption.className = 'species-strip__caption'
-    caption.textContent = speciesCaption(s)
-    item.append(name, caption)
-    list.appendChild(item)
-  }
-  root.appendChild(list)
-  return root
 }
