@@ -48,3 +48,23 @@
 .info-tip__text.is-above {
   transform: translateY(-100%);
 }
+
+/* Chapter link at the end of a tip (Explore mode, Step 6.5). */
+.info-tip__link {
+  display: block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f4e79;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.info-tip__link:focus-visible {
+  outline: 2px solid #1f4e79;
+  outline-offset: 2px;
+}

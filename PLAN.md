@@ -635,29 +635,29 @@ Each script reads from `raw/`, writes to `public/data/` (and a CSV copy to `proc
 > Read PLAN.md. Do Step 6.1 only. Add a **Story | Explore** switch at the top of the side panel; the app opens in Story mode. In Story mode the panel shows one chapter at a time: progress ("3 of 9"), title, text, and **Back / Next** buttons (Left/Right arrow keys also work when focus isn't in a text field). Explore mode shows the current controls. The map key block stays pinned at the bottom in both modes. Define chapters in `src/config/chapters.js`, each with: `id`, `title`, `text` (JSX allowed), `site` (null = overview), and `period`. Entering a chapter sets App's existing `focus` and `period` state. The last chapter has a "Start exploring" button that switches to Explore mode. Create three placeholder chapters (overview, one site, back to overview with a different season) to test it.
 
 **Done when:**
-- [ ] The app opens in Story mode on chapter 1
-- [ ] Next/Back (buttons and arrow keys) move the camera and switch the season
-- [ ] Switching to Explore mode shows the current controls and keeps the map where it is
-- [ ] Switching back to Story mode returns to the chapter you left
-- [ ] Mouse hover, popups and the profile strip still work in both modes
+- [x] The app opens in Story mode on chapter 1
+- [x] Next/Back (buttons and arrow keys) move the camera and switch the season
+- [x] Switching to Explore mode shows the current controls and keeps the map where it is
+- [x] Switching back to Story mode returns to the chapter you left
+- [x] Mouse hover, popups and the profile strip still work in both modes
 
 ### Step 6.2: Show encodings one at a time
 **Prompt:**
 > Read PLAN.md. Do Step 6.2 only. Add an optional `encodings` field to chapters: any of `size`, `color`, `ring` (default: all three). When a measure is off: size off draws every site circle at one neutral radius; color off draws circles in a neutral fill; ring off hides the prevalence rings. The map key shows only the rows for the encodings that are on. Explore mode always shows all three. Put the neutral radius and fill in `src/config/map.js`.
 
 **Done when:**
-- [ ] A chapter with `encodings: ['color']` shows equal-size circles with Culex color and no rings, and the key shows only the Culex row
-- [ ] Changing chapters animates or switches cleanly between encoding sets
-- [ ] Explore mode always shows size, color and ring
+- [x] A chapter with `encodings: ['color']` shows equal-size circles with Culex color and no rings, and the key shows only the Culex row
+- [x] Changing chapters animates or switches cleanly between encoding sets
+- [x] Explore mode always shows size, color and ring
 
 ### Step 6.3: Spotlight groups of sites
 **Prompt:**
 > Read PLAN.md. Do Step 6.3 only. Add an optional `highlight` field to chapters: a list of site codes. Highlighted sites stay at full strength and the rest dim, on the map and in the profile strip, using the same dimming as hover (generalize the single `hoveredSite` spotlight to accept a list; hover still wins while the pointer is over a site). Add optional `showProfileLine` and `stations` (true/false) fields so a chapter can show the profile line or require stations to be visible. Explore mode has no chapter highlight.
 
 **Done when:**
-- [ ] A chapter with `highlight: ['MAL','NAN','BRY']` dims the other six sites on the map and in the profile strip
-- [ ] Hovering a site during that chapter still spotlights the hovered site; leaving returns to the chapter's highlight
-- [ ] A chapter can turn the profile line on, and leaving it restores the reader's own setting
+- [x] A chapter with `highlight: ['MAL','NAN','BRY']` dims the other six sites on the map and in the profile strip
+- [x] Hovering a site during that chapter still spotlights the hovered site; leaving returns to the chapter's highlight
+- [x] A chapter can turn the profile line on, and leaving it restores the reader's own setting
 
 ### Step 6.4: Write the core chapters
 **Prompt:**
@@ -676,19 +676,19 @@ Each script reads from `raw/`, writes to `public/data/` (and a CSV copy to `proc
 | 9 | **What's next, and your turn** | Overview, all encodings, all seasons; "Start exploring" button | Warming would push suitable malaria temperatures uphill and shrink the refuges. Now explore: pick a site, change the season, hover stations. |
 
 **Done when:**
-- [ ] All nine chapters run in order with the settings above
-- [ ] Every number in the text matches `public/data/`
-- [ ] The last chapter hands over to Explore mode
-- [ ] Text is marked as a draft for the team to edit
+- [x] All nine chapters run in order with the settings above
+- [x] Every number in the text matches `public/data/`
+- [x] The last chapter hands over to Explore mode
+- [x] Text is marked as a draft for the team to edit
 
 ### Step 6.5 (optional): Welcome card and map callouts
 **Prompt:**
 > Read PLAN.md. Do Step 6.5 only. (a) On first load, show a small welcome card over the map: one sentence about the project and two buttons, "Start the story" and "Explore on my own" (remember the choice for the session only). (b) Add an optional `callouts` field to chapters: short labels pinned to a site on the map (e.g. "Most mosquitoes here" at PUU), drawn as small boxes with a leader line, hidden in Explore mode. (c) In Explore mode, end each key "i" tip with a link to the chapter that explains that measure.
 
 **Done when:**
-- [ ] The welcome card appears once per visit and both buttons work
-- [ ] Callouts appear only in their chapter and stay attached to their site as the camera moves
-- [ ] Each key "i" tip links to its chapter
+- [x] The welcome card appears once per visit and both buttons work
+- [x] Callouts appear only in their chapter and stay attached to their site as the camera moves
+- [x] Each key "i" tip links to its chapter
 
 ---
 
@@ -768,5 +768,11 @@ Record choices here as you make them so every session and teammate stays in sync
 | 2026-11-29 | New top bar tab **Data sources** (`src/content/dataSources.jsx`): both USGS datasets (authors, years, DOI links, what each file holds and how the map uses it), the terrain tiles and base map, and a short summary of how the data was prepared | Readers and graders need to see where the data comes from and how to get it. Facts taken from the dataset metadata XML, raw/README.md, raw row counts, and data_notes.md |
 | 2026-11-29 | "About the station data" renamed **About the data** (tab, page title, `src/content/aboutData.jsx`). New section **Site circles: the whole site** (site values combine all 45 stations and follow the season buttons; what size, color and ring show; how the honeycreeper infection rate is measured from mist-net blood samples; what an empty ring means). An "About the data" link now sits under **both** keys (moved from StationLegend into MapKey) | The site key needed the same route to a fuller explanation as the station key, and the infection rate wasn't explained anywhere. One page covers every measure on the map |
 | 2026-11-29 | **Phase 6 rewritten as a guided Story mode** in the side panel (Back / Next chapters, Story \| Explore switch) instead of a Scrollama scroll story. Steps: 6.1 story panel + `chapters.js`, 6.2 show encodings one at a time, 6.3 spotlight groups of sites, 6.4 nine core chapters (outline with data facts in the step), 6.5 optional welcome card and map callouts. The current app becomes Explore mode | Main critique: too much open exploration for readers new to the topic. Steps reuse the existing panel and shared App state instead of a new scrolling layout beside the profile strip; no new dependency. Chapters introduce one idea and one encoding at a time |
+| 2026-11-30 | Step 6.1 built: **Story \| Explore** switch at the top of the side panel (opens in Story). `src/config/chapters.js` holds three placeholder chapters (overview · all seasons, PUU, overview · dry). Entering a chapter calls the existing `focusSite` and `setPeriod`; switching to Explore leaves the map as is, switching back re-enters the chapter you left. ←/→ change chapters in Story mode (ignored in text fields, on the map canvas and on the panel resize handle); Escape-to-overview only applies in Explore mode | Escape would undo a chapter's view mid-story; arrows on the focused map keep panning it |
+| 2026-11-30 | Step 6.2 built: chapters take optional `encodings` (any of `size`, `color`, `ring`; default all three, `[]` = plain circles with a "Study site" key entry). Size off = every circle at `SITE_NEUTRAL.radius` (9 px, rings and labels follow); color off = `SITE_NEUTRAL.fill` (#d9d9d9), no-data sites still outline only; ring off hides the ring layer. Key shows only the rows that are on. Explore always shows all three. Placeholder chapter 1 now uses `['color']` | Lets the story introduce one measure at a time. Color fades (MapLibre's paint transition); size and rings switch instantly |
+| 2026-11-30 | Step 6.3 built: chapters take optional `highlight` (site codes; others dim on the map, labels, rings and profile strip; hover still wins), `showProfileLine` (true/false for that chapter; the reader's checkbox setting is kept underneath and comes back after; using the checkbox mid-chapter overrides the chapter until the next one) and `stations` (false hides the station dots; there is no reader toggle since it was removed, so the default is on). Placeholder chapter 3 spotlights MAL/NAN/BRY with the line on | One spotlight rule (hover → chapter highlight → focused site) shared by map and profile strip |
+| 2026-11-30 | Step 6.4 built: nine draft chapters in `src/config/chapters.jsx` (renamed from `.js` so titles and text can use JSX, e.g. italic *Culex*), 62–81 words each, numbers rechecked against `public/data/`. Settings as in the step table, plus: chapter 3 spotlights MAL/WAI/COO/PUU (the sites its text compares), chapter 8 is one dry-season chapter spotlighting PUU (not two chapters), chapter 1–2 use plain circles. The Woodworth et al. 2005 point is left out of chapter 7 (noted in a code comment) until checked; chapter 7 uses BRY's 8.5 honeycreepers per count at 88% infection instead. The profile strip can't be forced open by a chapter (it's open by default on desktop) | Keeps the chapter count at nine and every claim backed by the project's own data |
+| 2026-11-30 | Step 6.5 built. (a) `WelcomeCard` over the map on first load: "Start the story" (Story, chapter 1) or "Explore on my own" (Explore mode); the choice is kept in `sessionStorage` so it shows once per visit, and a later reload opens in the chosen mode. (b) Chapters take optional `callouts: [{ site, text }]`, drawn as MapLibre HTML markers (label box + leader line, ignore the pointer); used in chapters 3 (PUU, MAL), 6 (BRY, SOL) and 7 (CJR). (c) In Explore mode each site-key "i" tip ends with "See it in the story: chapter N, title →" (size → ch. 7, ring → ch. 6, color → ch. 3). `InfoTip` now closes 200 ms after the pointer leaves and stays open while focus is inside, so the link can be reached; clicking inside closes it | Callout text uses only figures already in the chapter text |
+| 2026-11-30 | Map callout labels removed from chapters 3, 6 and 7 at the team's request; chapters keep only their site highlighting. The `callouts` field and its map code stay available but unused | Labels drew attention away from the other highlighted sites and made the spotlight look inconsistent |
 | | Malaria zone temperature source: _(Step 3.3)_ | |
 | | Refuge area figures: _(Step 3.3)_ | |

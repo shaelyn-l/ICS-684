@@ -7,7 +7,10 @@ import './MapKey.css'
 // Zoomed in to a site: the station color key (all seasons).
 // Otherwise (overview): the site circle key for the season.
 // Under either key, a link opens the "About the data" page (onExplain).
-export default function MapKey({ focusedSite, period, onExplain }) {
+// encodings: which site measures are on (Story mode, Step 6.2); the site key shows only those rows.
+// onOpenChapter (Explore mode only): the key's "i" tips link to the story chapter
+// that explains each measure.
+export default function MapKey({ focusedSite, period, encodings, onOpenChapter, onExplain }) {
   const stationView = !!focusedSite
   return (
     <div className="map-key" aria-live="polite">
@@ -18,7 +21,7 @@ export default function MapKey({ focusedSite, period, onExplain }) {
       </div>
       {stationView
         ? <StationLegend />
-        : <SiteLegend />}
+        : <SiteLegend encodings={encodings} onOpenChapter={onOpenChapter} />}
       <button
         type="button"
         className="map-key__explain"

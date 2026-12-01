@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  LngLatBounds, Map as MapLibreMap, NavigationControl, Popup, setWorkerUrl,
+  LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl,
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import {
   BASEMAP_STYLE, CULEX_SCALE, DRAPE_BEFORE_LAYER, ELEVATION_TINT, HILLSHADE, INITIAL_VIEW, MAX_PITCH,
   SITE_CARD, SITE_FOCUS, SITE_MARKER, SITE_SUMMARY_URL, SKY, START_CAMERA, STATION_MARKER, STATION_SUMMARY_URL,
-  STATIONS_URL, TERRAIN, prevalenceRingImage, ringOuterRadius, siteRadius,
+  STATIONS_URL, TERRAIN, SITE_NEUTRAL, prevalenceRingImage, ringOuterRadius, siteRadius,
 } from '../config/map.js'
 import { PERIOD_HEADINGS } from '../config/periods.js'
 import { PROFILE } from '../config/profile.js'
@@ -88,7 +88,8 @@ const ringIconName = (radius, pct) => `prevalence-ring-${radius.toFixed(2)}-${pc
 // either value missing has has_data = false and is drawn as a grey outline at the
 // minimum radius, never as a zero. Also its honeycreeper malaria prevalence and the
 // names of its ring images (normal, and grown for hover).
-function siteFeatures(sites, periodSummary) {
+// sizeOn false (Story mode, Step 6.2): every circle gets SITE_NEUTRAL.radius instead.
+function siteFeatures(sites, periodSummary, sizeOn = true) {
   return {
     ...sites,
     features: sites.features.map((f) => {
@@ -97,7 +98,8 @@ function siteFeatures(sites, periodSummary) {
       const culex = row?.mosquito_per_trap_night ?? null
       const hasData = honeycreepers != null && culex != null
       const prevalence = row?.honeycreeper_prevalence_pct ?? null
-      const radius = hasData ? siteRadius(honeycreepers) : SITE_MARKER.size.minRadius
+      const radius = !sizeOn ? SITE_NEUTRAL.radius
+        : hasData ? siteRadius(honeycreepers) : SITE_MARKER.size.minRadius
       return {
         ...f,
         properties: {
@@ -126,6 +128,16 @@ function addRingImages(map, data) {
       map.addImage(name, image, { pixelRatio })
     }
   }
+}
+
+// Site circle fill: Culex per trap night on CULEX_SCALE, or SITE_NEUTRAL.fill when
+// color is turned off (Step 6.2). No-data sites are outline only either way.
+function siteColor(colorOn) {
+  return ['case', ['get', 'has_data'],
+    colorOn
+      ? ['interpolate', ['linear'], ['get', 'mosquito_per_trap_night'], ...CULEX_SCALE.stops.flat()]
+      : SITE_NEUTRAL.fill,
+    'rgba(0, 0, 0, 0)']
 }
 
 // Site labels sit beside each circle (outside its prevalence ring), so their offset depends on the circle's size.
@@ -192,9 +204,7 @@ function addSitesAndStations(map, sites, stations) {
       // Radius in screen pixels, not tied to zoom; 'viewport' keeps it the same
       // at any distance from the camera, so size reads as data.
       'circle-radius': ['get', 'marker_radius'],
-      'circle-color': ['case', ['get', 'has_data'],
-        ['interpolate', ['linear'], ['get', 'mosquito_per_trap_night'], ...CULEX_SCALE.stops.flat()],
-        'rgba(0, 0, 0, 0)'], // no data: outline only
+      'circle-color': siteColor(true),
       'circle-pitch-scale': 'viewport',
       ...sitePaint(null),
     },
@@ -255,11 +265,23 @@ function joinStationSummary(stationPoints, stationSummary) {
 // hovered: site hovered on the map or in the mountain profile (or null). While a site
 // is hovered it grows and every other site dims, even the focused one (which keeps its
 // gold outline); when nothing is hovered, the focused site is the one left undimmed.
-function sitePaint(focused, hovered = null) {
+// highlight: sites a story chapter spotlights (Step 6.3), or null. They stay lit and
+// the rest dim, except while a site is hovered (hover wins).
+function spotlightSites(focused, hovered, highlight) {
+  if (hovered) return [hovered]
+  if (highlight?.length) return highlight
+  return focused ? [focused] : null
+}
+
+// (value for spotlit sites, value for the others), or `yes` for all when no spotlight.
+const litBy = (spotlight, yes, no) =>
+  (spotlight ? ['case', ['in', ['get', 'site'], ['literal', spotlight]], yes, no] : yes)
+
+function sitePaint(focused, hovered = null, highlight = null) {
   // (focused site's value, other sites' value, value when no site is focused)
   const pick = (yes, no, none) => (focused ? ['case', ['==', ['get', 'site'], focused], yes, no] : none)
-  const spotlight = hovered ?? focused
-  const lit = (yes, no) => (spotlight ? ['case', ['==', ['get', 'site'], spotlight], yes, no] : yes)
+  const spotlight = spotlightSites(focused, hovered, highlight)
+  const lit = (yes, no) => litBy(spotlight, yes, no)
   const { selected, dimmedOpacity, hoverGrow } = SITE_MARKER
   const stroke = ['case', ['get', 'has_data'], SITE_MARKER.strokeColor, CULEX_SCALE.noDataColor]
   const radius = ['get', 'marker_radius']
@@ -303,14 +325,13 @@ function setStationHover(map, hoveredIdRef, id) {
   if (id !== null) map.setFeatureState({ source: 'stations', id }, { hover: true })
 }
 
-function applyFocusStyle(map, focused, hovered = null) {
+function applyFocusStyle(map, focused, hovered = null, highlight = null) {
   if (!map.getLayer('sites')) return
-  for (const [prop, value] of Object.entries(sitePaint(focused, hovered))) map.setPaintProperty('sites', prop, value)
+  for (const [prop, value] of Object.entries(sitePaint(focused, hovered, highlight))) map.setPaintProperty('sites', prop, value)
   for (const [prop, value] of Object.entries(stationPaint(focused))) map.setPaintProperty('stations', prop, value)
   map.setPaintProperty('stations', 'circle-opacity', focused
     ? ['case', ['==', ['get', 'site'], focused], 1, STATION_MARKER.opacity] : STATION_MARKER.opacity)
-  const spotlight = hovered ?? focused
-  const lit = spotlight ? ['case', ['==', ['get', 'site'], spotlight], 1, SITE_MARKER.dimmedOpacity] : 1
+  const lit = litBy(spotlightSites(focused, hovered, highlight), 1, SITE_MARKER.dimmedOpacity)
   map.setPaintProperty('site-labels', 'text-opacity', lit)
   // The ring dims with its circle, and grows with it on hover.
   map.setPaintProperty('site-rings', 'icon-opacity', lit)
@@ -407,11 +428,19 @@ function sitePopup(p, summary, period) {
 // once zoomed in far enough (STATION_MARKER.minZoom).
 // hoveredSite / onHoverSite: site hovered here or in the mountain profile; the map
 // enlarges it and dims the others. profileLine: [[lon, lat], ...] from profile.json, drawn dashed while
-// showProfileLine is true.
+// showProfileLine is true. encodings: which site measures are drawn, any of 'size',
+// 'color', 'ring' (Story mode can turn some off; Explore always passes all three).
+// highlight: sites a story chapter spotlights (null in Explore), dimmed like hover.
+// showStations: false hides the station dots (a story chapter can ask for this).
+// callouts: [{ site, text }] short labels pinned above sites (a story chapter's), or null.
 export default function Map({
   sites, focus, onFocusSite, hoverDisabled, period,
-  hoveredSite, onHoverSite, profileLine, showProfileLine,
+  hoveredSite, onHoverSite, profileLine, showProfileLine, encodings,
+  highlight = null, showStations = true, callouts = null,
 }) {
+  const sizeOn = encodings.includes('size')
+  const colorOn = encodings.includes('color')
+  const ringOn = encodings.includes('ring')
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const startCameraRef = useRef(null)
@@ -567,12 +596,12 @@ export default function Map({
     moveCamera(map, focus.site ? siteCamera(map, focus.site, stationsRef.current) : startCameraRef.current)
   }, [focus, ready])
 
-  // Each period change: resize and recolor the site circles (and move their labels
-  // to match), and refresh any open popup.
+  // Each period change (or size turned on/off): resize and recolor the site circles
+  // (and move their labels to match), and refresh any open popup.
   useEffect(() => {
     if (!ready) return
     const map = mapRef.current
-    const data = siteFeatures(sites, siteSummariesRef.current[period])
+    const data = siteFeatures(sites, siteSummariesRef.current[period], sizeOn)
     addRingImages(map, data)
     map.getSource('sites').setData(data)
     map.setLayoutProperty('site-labels', 'text-offset', siteLabelLayout(data)['text-offset'])
@@ -583,7 +612,15 @@ export default function Map({
       siteSummariesRef.current[period]?.[currentPopup.site],
       period,
     ))
-  }, [period, ready, sites])
+  }, [period, ready, sites, sizeOn])
+
+  // Color and ring turned on/off (Step 6.2): neutral fill, and show/hide the rings.
+  useEffect(() => {
+    if (!ready) return
+    const map = mapRef.current
+    map.setPaintProperty('sites', 'circle-color', siteColor(colorOn))
+    map.setLayoutProperty('site-rings', 'visibility', ringOn ? 'visible' : 'none')
+  }, [colorOn, ringOn, ready])
 
   // Marker styling for the focused site and the hovered one (hovered here or in the
   // profile): the hovered site grows (with its prevalence ring), the other sites dim.
@@ -592,12 +629,51 @@ export default function Map({
   useEffect(() => {
     if (!ready) return
     const map = mapRef.current
-    applyFocusStyle(map, focus.site, hoveredSite)
+    applyFocusStyle(map, focus.site, hoveredSite, highlight)
     const notFocused = focus.site ? ['!=', ['get', 'site'], focus.site] : null
     map.setFilter('sites', notFocused)
     map.setFilter('site-labels', notFocused)
     map.setFilter('site-rings', notFocused)
-  }, [focus.site, hoveredSite, ready])
+  }, [focus.site, hoveredSite, highlight, ready])
+
+  // Station dots on or off (a story chapter can hide them). Hide the dots and their
+  // invisible hover targets together, and drop any station hover so it can't linger.
+  useEffect(() => {
+    if (!ready) return
+    const map = mapRef.current
+    const visibility = showStations ? 'visible' : 'none'
+    map.setLayoutProperty('stations', 'visibility', visibility)
+    map.setLayoutProperty('stations-hit', 'visibility', visibility)
+    if (!showStations) {
+      setStationHover(map, hoveredIdRef, null)
+      setHover(null)
+    }
+  }, [showStations, ready])
+
+  // Story callouts (Step 6.5): a small label box with a leader line down to its site.
+  // They're HTML markers, so they stay attached to the site as the camera moves (and
+  // follow the terrain). Recreated whenever the chapter's callouts change.
+  useEffect(() => {
+    if (!ready || !callouts?.length) return
+    const map = mapRef.current
+    const markers = callouts.flatMap(({ site, text }) => {
+      const feature = sites.features.find((f) => f.properties.site === site)
+      if (!feature) return []
+      const el = document.createElement('div')
+      el.className = 'map-callout'
+      const box = document.createElement('div')
+      box.className = 'map-callout__box'
+      box.textContent = text
+      const line = document.createElement('div')
+      line.className = 'map-callout__line'
+      el.append(box, line)
+      // Bottom of the leader line sits just above the site's circle.
+      return [new Marker({ element: el, anchor: 'bottom', offset: [0, -10] })
+        .setLngLat(feature.geometry.coordinates)
+        .addTo(map)]
+    })
+    return () => markers.forEach((m) => m.remove())
+  }, [callouts, ready, sites])
 
   // Profile line (where the mountain profile slice was taken): a thin dashed line
   // under the markers, shown while showProfileLine is true.
