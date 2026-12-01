@@ -1,3 +1,5 @@
+import { STORY_IMAGES } from './images.jsx'
+
 // Story mode chapters (Phase 6). The side panel shows one chapter at a time, and
 // entering a chapter sets the map's existing state:
 //   site:   site code to fly to, or null for the overview
@@ -12,6 +14,8 @@
 //   stations (optional): false hides the station dots for this chapter.
 //   callouts (optional): [{ site, text }] short labels pinned above sites on the
 //     map for this chapter (hidden in Explore mode).
+//   images (optional): pictures shown under the chapter text, from STORY_IMAGES in
+//     images.jsx (each has src, alt, caption and credit). Two or more sit side by side.
 // title and text may be JSX (this file is .jsx for that reason). Chapters are shown
 // in this order; the last one ends with a "Start exploring" button that switches
 // to Explore mode.
@@ -85,6 +89,7 @@ export const CHAPTERS = [
     period: 'all',
     encodings: ['color'],
     highlight: ['MAL', 'WAI', 'COO', 'PUU'],
+    images: [STORY_IMAGES.culex],
   },
   {
     id: 'methods',
@@ -109,6 +114,7 @@ export const CHAPTERS = [
   {
     id: 'infectious',
     title: 'Infected vs. infectious',
+    images: [STORY_IMAGES.amakihiMalaria, STORY_IMAGES.apapaneSmear],
     text: (
       <>
         <p>

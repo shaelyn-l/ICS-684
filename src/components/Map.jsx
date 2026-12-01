@@ -6,7 +6,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import {
   BASEMAP_STYLE, CULEX_SCALE, DRAPE_BEFORE_LAYER, ELEVATION_TINT, HILLSHADE, INITIAL_VIEW, MAX_PITCH,
-  SITE_CARD, SITE_FOCUS, SITE_MARKER, SITE_SUMMARY_URL, SKY, START_CAMERA, STATION_MARKER, STATION_SUMMARY_URL,
+  SITE_CARD, SITE_FOCUS, SITE_MARKER, SITE_SPECIES_URL, SITE_SUMMARY_URL, SKY, START_CAMERA, STATION_MARKER, STATION_SUMMARY_URL,
   STATIONS_URL, TERRAIN, SITE_NEUTRAL, prevalenceRingImage, ringOuterRadius, siteRadius,
 } from '../config/map.js'
 import { PERIOD_HEADINGS } from '../config/periods.js'
@@ -14,6 +14,7 @@ import { PROFILE } from '../config/profile.js'
 import StationTooltip from './StationTooltip.jsx'
 import SiteCard from './SiteCard.jsx'
 import { SITE_SUMMARY_METRICS, metres, number, siteMetricValue } from './siteSummary.js'
+import { preloadSpeciesPhotos, speciesListNode } from './siteSpecies.js'
 
 // MapLibre 6 finds its worker relative to its own file, which Vite moves when
 // bundling. Point it at the worker explicitly so dev and build both work.
@@ -389,8 +390,11 @@ class HomeControl {
 }
 
 // Popup content built as DOM nodes (site names come from data, so no innerHTML).
-function sitePopup(p, summary, period) {
+// species: the site's honeycreeper list from site_species.json, shown as names and
+// counts (photos are only in the site card).
+function sitePopup(p, summary, period, species) {
   const root = document.createElement('div')
+  root.className = 'site-popup__stats'
   const lines = [
     ['strong', p.site],
     ['div', p.site_name ?? 'Site name not available'],
@@ -417,7 +421,23 @@ function sitePopup(p, summary, period) {
     data.append(label, value)
   }
   root.appendChild(data)
-  return root
+  // The species list goes below the stats, one line per species.
+  const layout = document.createElement('div')
+  layout.className = 'site-popup'
+  layout.append(root, speciesListNode(species))
+  return layout
+}
+
+// Popup anchor for a site at screen point `point`: open toward the side with more
+// room (the profile strip covers the bottom of the map), and lean away from the left
+// or right edge so the wide popup isn't cut off.
+function popupAnchor(map, point) {
+  const { width, height } = map.getCanvas().getBoundingClientRect()
+  const visibleHeight = height - profileOffset()
+  const vertical = point.y > visibleHeight / 2 ? 'bottom' : 'top'
+  if (point.x < width * 0.3) return `${vertical}-left`
+  if (point.x > width * 0.7) return `${vertical}-right`
+  return vertical
 }
 
 // focus: { site, id } — a request to focus a site (site = null for the overview).
@@ -447,6 +467,7 @@ export default function Map({
   const stationsRef = useRef(null)
   const popupRef = useRef(null) // { popup, site, properties }
   const siteSummariesRef = useRef({})
+  const siteSpeciesRef = useRef({}) // site code -> honeycreeper species list
   const hoveredIdRef = useRef(null) // station feature with the hover outline
   const onFocusRef = useRef(onFocusSite)
   const onHoverSiteRef = useRef(onHoverSite)
@@ -501,15 +522,19 @@ export default function Map({
 
   // Once the basemap and the site data are both in, fit the starting view and add
   // the markers. Sites come from App (loaded once); stations, their all-seasons
-  // totals, and the site summaries (for the site popups) are loaded here.
+  // totals, the site summaries and the species lists (for the site popups and card)
+  // are loaded here.
   useEffect(() => {
     if (!mapLoaded || !sites) return
     const map = mapRef.current
     let cancelled = false
     const getJson = (url) => fetch(url).then((r) => r.json())
-    Promise.all([getJson(STATIONS_URL), getJson(STATION_SUMMARY_URL), getJson(SITE_SUMMARY_URL)])
-      .then(([stationPoints, stationSummary, siteSummary]) => {
+    Promise.all([getJson(STATIONS_URL), getJson(STATION_SUMMARY_URL), getJson(SITE_SUMMARY_URL),
+      getJson(SITE_SPECIES_URL)])
+      .then(([stationPoints, stationSummary, siteSummary, siteSpecies]) => {
       if (cancelled || map.getSource('sites')) return
+      siteSpeciesRef.current = Object.fromEntries(siteSpecies.map((r) => [r.site, r.species]))
+      preloadSpeciesPhotos()
       const stations = joinStationSummary(stationPoints, stationSummary)
       siteSummariesRef.current = siteSummary.reduce((periods, row) => {
         periods[row.period] ??= {}
@@ -538,6 +563,7 @@ export default function Map({
       })
       // Site info popup, shown while the pointer is over a site circle. No close button:
       // it goes away when the pointer leaves. Offset clears the (hover-enlarged) circle.
+      // Its content is the site's stats plus the names and counts of its honeycreepers.
       const closePopup = () => {
         popupRef.current?.popup.remove()
         popupRef.current = null
@@ -547,10 +573,11 @@ export default function Map({
         popupRef.current?.popup.remove()
         const selectedPeriod = periodRef.current
         const popup = new Popup({
-          maxWidth: '280px',
+          maxWidth: 'none', // width set by .site-popup
           closeButton: false,
           closeOnClick: false,
           className: 'site-hover-popup',
+          anchor: popupAnchor(map, map.project(feature.geometry.coordinates)),
           offset: ringOuterRadius(feature.properties.marker_radius + SITE_MARKER.hoverGrow) + 4,
         })
           .setLngLat(feature.geometry.coordinates)
@@ -558,6 +585,7 @@ export default function Map({
             feature.properties,
             siteSummariesRef.current[selectedPeriod]?.[site],
             selectedPeriod,
+            siteSpeciesRef.current[site],
           ))
         popup.on('close', () => {
           if (popupRef.current?.popup === popup) popupRef.current = null
@@ -611,6 +639,7 @@ export default function Map({
       currentPopup.properties,
       siteSummariesRef.current[period]?.[currentPopup.site],
       period,
+      siteSpeciesRef.current[currentPopup.site],
     ))
   }, [period, ready, sites, sizeOn])
 
@@ -711,6 +740,7 @@ export default function Map({
         <SiteCard
           site={focusedSiteProps}
           summary={siteSummariesRef.current[period]?.[focus.site]}
+          species={siteSpeciesRef.current[focus.site]}
           period={period}
           onBack={() => onFocusSite(null)}
         />

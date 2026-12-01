@@ -1,0 +1,31 @@
+site,code,common_name,scientific_name,count_detections,netted_n
+MAL,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,966,434
+MAL,APAP,ʻApapane,Himatione sanguinea,73,4
+NAN,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,806,204
+NAN,APAP,ʻApapane,Himatione sanguinea,16,2
+BRY,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,1616,569
+BRY,APAP,ʻApapane,Himatione sanguinea,433,1
+WAI,APAP,ʻApapane,Himatione sanguinea,339,18
+WAI,IIWI,ʻIʻiwi,Drepanis coccinea,2,2
+WAI,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,2,0
+COO,APAP,ʻApapane,Himatione sanguinea,1367,113
+COO,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,8,4
+COO,IIWI,ʻIʻiwi,Drepanis coccinea,1,2
+CRA,APAP,ʻApapane,Himatione sanguinea,1551,70
+CRA,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,542,111
+CRA,IIWI,ʻIʻiwi,Drepanis coccinea,1,0
+PUU,APAP,ʻApapane,Himatione sanguinea,799,66
+PUU,IIWI,ʻIʻiwi,Drepanis coccinea,140,18
+PUU,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,1,1
+CJR,APAP,ʻApapane,Himatione sanguinea,1668,115
+CJR,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,697,164
+CJR,IIWI,ʻIʻiwi,Drepanis coccinea,524,99
+CJR,AKIP,ʻAkiapōlāʻau,Hemignathus wilsoni,10,5
+CJR,HCRE,Hawaiʻi Creeper (ʻAlawī),Loxops mana,6,0
+CJR,HAAK,Hawaiʻi ʻĀkepa,Loxops coccineus,5,0
+SOL,APAP,ʻApapane,Himatione sanguinea,1619,311
+SOL,IIWI,ʻIʻiwi,Drepanis coccinea,677,160
+SOL,HAAM,Hawaiʻi ʻAmakihi,Chlorodrepanis virens,404,132
+SOL,AKIP,ʻAkiapōlāʻau,Hemignathus wilsoni,18,3
+SOL,HAAK,Hawaiʻi ʻĀkepa,Loxops coccineus,12,11
+SOL,HCRE,Hawaiʻi Creeper (ʻAlawī),Loxops mana,8,7

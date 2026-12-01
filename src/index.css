@@ -112,6 +112,11 @@ body,
   margin: 0;
 }
 
+/* Site popup: stats, then honeycreeper names and counts (.species-strip) below. */
+.maplibregl-popup-content .site-popup {
+  width: 260px;
+}
+
 /* Story callouts (Step 6.5): a label box with a leader line down to its site. They
    ignore the pointer so they never block hovering the site underneath. */
 .map-callout {

@@ -99,6 +99,7 @@ Read this before any data-pipeline step. Items marked **TBD** still need a decis
 - Guild `NA` must be read as a text value, not missing (REJU, NOBI). Native status follows guild: ENDM = native; XNTV and GAME = non-native.
 - `NOBI` = "no birds detected." Not a species, but a real counting event with zero birds. **Keep these events in birds-per-count denominators** (Step 1.5).
 - **Decision:** the app's "native bird abundance" measure = **honeycreepers only** (`honeycreeper = true`). Non-native abundance = all `native = false` species.
+- Honeycreeper species per site (`06_site_species.py`, 2026-12-01): listed if seen/heard in counts or caught in nets, May 2002 – Oct 2004, station 200 dropped. Some appear only once or twice (IIWI at COO and CRA, HAAM at PUU and WAI: 1–2 detections); the app marks species with under 10 count detections as "rare here" rather than hiding them. WAI's HAAM (2 detections) and CRA's IIWI (1) were never netted; COO's IIWI was netted twice but seen once.
 
 ## Date ranges
 

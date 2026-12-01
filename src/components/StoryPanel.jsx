@@ -1,6 +1,7 @@
 import './StoryPanel.css'
 
-// One story chapter in the side panel: progress, title, text, and Back / Next.
+// One story chapter in the side panel: progress, title, text, optional pictures
+// (chapter.images), and Back / Next.
 // The last chapter's forward button is "Start exploring" (switches to Explore mode).
 // chapters: CHAPTERS from config/chapters.js. index: the chapter shown.
 export default function StoryPanel({ chapters, index, onGoTo, onFinish }) {
@@ -18,6 +19,21 @@ export default function StoryPanel({ chapters, index, onGoTo, onFinish }) {
         <div className="story-panel__text">
           {typeof chapter.text === 'string' ? <p>{chapter.text}</p> : chapter.text}
         </div>
+        {chapter.images?.length > 0 && (
+          <div className={`story-panel__images${chapter.images.length > 1 ? ' is-pair' : ''}`}>
+            {chapter.images.map((image) => (
+              <figure key={image.src} className="story-panel__figure">
+                <img src={image.src} alt={image.alt} />
+                <figcaption>
+                  {image.caption}{' '}
+                  <span className="story-panel__credit">
+                    Photo: {image.credit}{image.license === 'Public domain' ? '' : ` (${image.license})`}
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="story-panel__nav">

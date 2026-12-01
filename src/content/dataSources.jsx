@@ -7,9 +7,21 @@
 // counts of the raw CSVs, and data-pipeline/reports/data_notes.md for how each is
 // used. Recheck them if a dataset or the pipeline changes.
 
+import { LICENSE_URLS, SPECIES_PHOTOS, STORY_IMAGES } from '../config/images.jsx'
+
 const ExternalLink = ({ href, children }) => (
   <a href={href} target="_blank" rel="noreferrer">{children}</a>
 )
+
+// Display names for the species photo credits (as in species_lookup.csv).
+const SPECIES_NAMES = {
+  APAP: 'ʻApapane',
+  HAAM: 'Hawaiʻi ʻAmakihi',
+  IIWI: 'ʻIʻiwi',
+  HAAK: 'Hawaiʻi ʻĀkepa',
+  HCRE: 'Hawaiʻi Creeper (ʻAlawī)',
+  AKIP: 'ʻAkiapōlāʻau',
+}
 
 export default function DataSources() {
   return (
@@ -107,6 +119,30 @@ export default function DataSources() {
           data is shown as missing, never as zero.
         </li>
         <li>Species codes were matched to species names and native or non-native status using the metadata.</li>
+        <li>
+          Each site's list of honeycreeper species (the photos in the site popup and site card)
+          includes every species seen or heard in its bird counts or caught in its mist nets in
+          those five seasons.
+        </li>
+      </ul>
+
+      <h2>5. Photo credits</h2>
+      <p>
+        All photos come from Wikimedia Commons and are used under the license shown. They were
+        resized for the web and are otherwise unchanged.
+      </p>
+      <ul>
+        {[
+          ...Object.entries(SPECIES_PHOTOS).map(([code, photo]) => [code, SPECIES_NAMES[code], photo]),
+          ...Object.entries(STORY_IMAGES).map(([key, image]) => [key, image.title, image]),
+        ].map(([key, name, photo]) => (
+          <li key={key}>
+            <ExternalLink href={photo.source}>{name}</ExternalLink>: {photo.credit},{' '}
+            {LICENSE_URLS[photo.license]
+              ? <ExternalLink href={LICENSE_URLS[photo.license]}>{photo.license}</ExternalLink>
+              : photo.license}
+          </li>
+        ))}
       </ul>
     </>
   )

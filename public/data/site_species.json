@@ -1,0 +1,257 @@
+[
+  {
+    "site": "MAL",
+    "species": [
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 966,
+        "netted_n": 434
+      },
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 73,
+        "netted_n": 4
+      }
+    ]
+  },
+  {
+    "site": "NAN",
+    "species": [
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 806,
+        "netted_n": 204
+      },
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 16,
+        "netted_n": 2
+      }
+    ]
+  },
+  {
+    "site": "BRY",
+    "species": [
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 1616,
+        "netted_n": 569
+      },
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 433,
+        "netted_n": 1
+      }
+    ]
+  },
+  {
+    "site": "WAI",
+    "species": [
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 339,
+        "netted_n": 18
+      },
+      {
+        "code": "IIWI",
+        "common_name": "ʻIʻiwi",
+        "scientific_name": "Drepanis coccinea",
+        "count_detections": 2,
+        "netted_n": 2
+      },
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 2,
+        "netted_n": 0
+      }
+    ]
+  },
+  {
+    "site": "COO",
+    "species": [
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 1367,
+        "netted_n": 113
+      },
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 8,
+        "netted_n": 4
+      },
+      {
+        "code": "IIWI",
+        "common_name": "ʻIʻiwi",
+        "scientific_name": "Drepanis coccinea",
+        "count_detections": 1,
+        "netted_n": 2
+      }
+    ]
+  },
+  {
+    "site": "CRA",
+    "species": [
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 1551,
+        "netted_n": 70
+      },
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 542,
+        "netted_n": 111
+      },
+      {
+        "code": "IIWI",
+        "common_name": "ʻIʻiwi",
+        "scientific_name": "Drepanis coccinea",
+        "count_detections": 1,
+        "netted_n": 0
+      }
+    ]
+  },
+  {
+    "site": "PUU",
+    "species": [
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 799,
+        "netted_n": 66
+      },
+      {
+        "code": "IIWI",
+        "common_name": "ʻIʻiwi",
+        "scientific_name": "Drepanis coccinea",
+        "count_detections": 140,
+        "netted_n": 18
+      },
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 1,
+        "netted_n": 1
+      }
+    ]
+  },
+  {
+    "site": "CJR",
+    "species": [
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 1668,
+        "netted_n": 115
+      },
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 697,
+        "netted_n": 164
+      },
+      {
+        "code": "IIWI",
+        "common_name": "ʻIʻiwi",
+        "scientific_name": "Drepanis coccinea",
+        "count_detections": 524,
+        "netted_n": 99
+      },
+      {
+        "code": "AKIP",
+        "common_name": "ʻAkiapōlāʻau",
+        "scientific_name": "Hemignathus wilsoni",
+        "count_detections": 10,
+        "netted_n": 5
+      },
+      {
+        "code": "HCRE",
+        "common_name": "Hawaiʻi Creeper (ʻAlawī)",
+        "scientific_name": "Loxops mana",
+        "count_detections": 6,
+        "netted_n": 0
+      },
+      {
+        "code": "HAAK",
+        "common_name": "Hawaiʻi ʻĀkepa",
+        "scientific_name": "Loxops coccineus",
+        "count_detections": 5,
+        "netted_n": 0
+      }
+    ]
+  },
+  {
+    "site": "SOL",
+    "species": [
+      {
+        "code": "APAP",
+        "common_name": "ʻApapane",
+        "scientific_name": "Himatione sanguinea",
+        "count_detections": 1619,
+        "netted_n": 311
+      },
+      {
+        "code": "IIWI",
+        "common_name": "ʻIʻiwi",
+        "scientific_name": "Drepanis coccinea",
+        "count_detections": 677,
+        "netted_n": 160
+      },
+      {
+        "code": "HAAM",
+        "common_name": "Hawaiʻi ʻAmakihi",
+        "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 404,
+        "netted_n": 132
+      },
+      {
+        "code": "AKIP",
+        "common_name": "ʻAkiapōlāʻau",
+        "scientific_name": "Hemignathus wilsoni",
+        "count_detections": 18,
+        "netted_n": 3
+      },
+      {
+        "code": "HAAK",
+        "common_name": "Hawaiʻi ʻĀkepa",
+        "scientific_name": "Loxops coccineus",
+        "count_detections": 12,
+        "netted_n": 11
+      },
+      {
+        "code": "HCRE",
+        "common_name": "Hawaiʻi Creeper (ʻAlawī)",
+        "scientific_name": "Loxops mana",
+        "count_detections": 8,
+        "netted_n": 7
+      }
+    ]
+  }
+]

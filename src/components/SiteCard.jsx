@@ -1,6 +1,7 @@
 import { PERIOD_HEADINGS } from '../config/periods.js'
 import { SITE_CARD } from '../config/map.js'
 import { SITE_SUMMARY_METRICS, metres, number, siteMetricValue } from './siteSummary.js'
+import SpeciesStrip from './SpeciesStrip.jsx'
 import './SiteCard.css'
 
 // Summary of the focused site, shown at the top-left of the map while zoomed in to
@@ -8,8 +9,9 @@ import './SiteCard.css'
 // Same content as the overview hover popup. The site values follow the season
 // buttons; the station dots stay all seasons.
 // site: the site's sites.geojson properties. summary: its site_summary.json row for
-// the selected period. onBack: return to the overview.
-export default function SiteCard({ site: p, summary, period, onBack }) {
+// the selected period. species: its honeycreeper list from site_species.json, shown
+// as photos. onBack: return to the overview.
+export default function SiteCard({ site: p, summary, period, species, onBack }) {
   return (
     <section
       className="site-card"
@@ -33,6 +35,8 @@ export default function SiteCard({ site: p, summary, period, onBack }) {
         ))}
       </dl>
       <p className="site-card__note">The station dots show each station across all seasons.</p>
+
+      <SpeciesStrip species={species} />
 
       <button type="button" className="site-card__back" onClick={onBack}>
         ← Back to overview

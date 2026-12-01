@@ -179,7 +179,28 @@ Columns: `code`, `canonical_code` (one code per species, merging codes for the s
 - `sites`: `[{"site", "distance_km", "offset_km", "elevation_m"}, ...]`. `distance_km` places the site **by elevation**: where the sampled ground along the line first rises to the site's elevation, so sites are in elevation order and sit on the ground. `offset_km` is how far the real site is from the line (distance to its nearest point on the line, km, always ≥ 0). `elevation_m` is from `sites.geojson` (not the sampled terrain).
 - `summit`: `{"distance_km", "elevation_m"}`, the end of the line, with the sampled elevation there.
 
-**`processed/site_summary.csv`, `processed/station_summary.csv`** (in `data-pipeline/`): the same records as `site_summary.json` and `station_summary.json`, one row per record, written by `04_site_summary.py` and `04b_station_summary.py` for easy reading. Nulls are blank cells. The app does not read these.
+**`site_species.json`**: honeycreeper species recorded at each site, written by `data-pipeline/scripts/06_site_species.py` (outside the build steps; see the Decisions log). One record per site (all nine, low to high), species most-detected first:
+```json
+[
+  {
+    "site": "MAL",
+    "species": [
+      { "code": "HAAM", "common_name": "Hawaiʻi ʻAmakihi", "scientific_name": "Chlorodrepanis virens",
+        "count_detections": 966, "netted_n": 434 }
+    ]
+  }
+]
+```
+
+| Field | Definition |
+|---|---|
+| `code`, `common_name`, `scientific_name` | Canonical species code and names from `species_lookup.csv` (`honeycreeper = true` only). |
+| `count_detections` | Detections of the species in the bird counts, five seasons (May 2002 – Oct 2004), station 200 dropped. Per-site sums equal the honeycreeper detections behind `honeycreepers_per_count` for period `all`. |
+| `netted_n` | Birds of the species caught in mist nets (blood sample file) in the same window; each bird once (band number + species, each `NB` row its own bird), whatever its infection status. |
+
+A species is listed if either number is above 0. Always all seasons (not per period). An empty `species` list would mean no honeycreepers recorded (not the case for any site). The app shows a photo per species from `src/config/images.jsx`.
+
+**`processed/site_summary.csv`, `processed/station_summary.csv`** (in `data-pipeline/`): the same records as `site_summary.json` and `station_summary.json`, one row per record, written by `04_site_summary.py` and `04b_station_summary.py` for easy reading. Nulls are blank cells. The app does not read these. `processed/site_species.csv` is the same for `site_species.json` (one row per site + species).
 
 ---
 
@@ -774,5 +795,7 @@ Record choices here as you make them so every session and teammate stays in sync
 | 2026-11-30 | Step 6.4 built: nine draft chapters in `src/config/chapters.jsx` (renamed from `.js` so titles and text can use JSX, e.g. italic *Culex*), 62–81 words each, numbers rechecked against `public/data/`. Settings as in the step table, plus: chapter 3 spotlights MAL/WAI/COO/PUU (the sites its text compares), chapter 8 is one dry-season chapter spotlighting PUU (not two chapters), chapter 1–2 use plain circles. The Woodworth et al. 2005 point is left out of chapter 7 (noted in a code comment) until checked; chapter 7 uses BRY's 8.5 honeycreepers per count at 88% infection instead. The profile strip can't be forced open by a chapter (it's open by default on desktop) | Keeps the chapter count at nine and every claim backed by the project's own data |
 | 2026-11-30 | Step 6.5 built. (a) `WelcomeCard` over the map on first load: "Start the story" (Story, chapter 1) or "Explore on my own" (Explore mode); the choice is kept in `sessionStorage` so it shows once per visit, and a later reload opens in the chosen mode. (b) Chapters take optional `callouts: [{ site, text }]`, drawn as MapLibre HTML markers (label box + leader line, ignore the pointer); used in chapters 3 (PUU, MAL), 6 (BRY, SOL) and 7 (CJR). (c) In Explore mode each site-key "i" tip ends with "See it in the story: chapter N, title →" (size → ch. 7, ring → ch. 6, color → ch. 3). `InfoTip` now closes 200 ms after the pointer leaves and stays open while focus is inside, so the link can be reached; clicking inside closes it | Callout text uses only figures already in the chapter text |
 | 2026-11-30 | Map callout labels removed from chapters 3, 6 and 7 at the team's request; chapters keep only their site highlighting. The `callouts` field and its map code stay available but unused | Labels drew attention away from the other highlighted sites and made the spotlight look inconsistent |
+| 2026-12-01 | Honeycreeper photos added outside the build steps. New `06_site_species.py` → `site_species.json` (species recorded per site: seen/heard in counts or caught in nets, May 2002 – Oct 2004; 2–6 species per site, 6 in total). Site hover popup gets a second column, "Honeycreepers recorded here", with a photo, name and "N seen" per species ("rare here" under 10 detections); the site card shows the same grid below its stats (hover a photo for counts, nets and photo credit). Popup now opens above or below the site (and leans left/right) depending on where there is room above the profile strip. Story chapters take optional `images`: chapter 3 (*Meet Culex*) shows a *Culex quinquefasciatus* photo; chapter 5 (*Infected vs. infectious*) shows a Hawaiʻi ʻAmakihi with acute malaria and an ʻApapane blood smear with parasites. Photos are Wikimedia Commons files (public domain or CC BY / BY-SA), resized and stored in `public/images/`; credits, licenses and sources live in `src/config/images.jsx` and are listed in a new **Photo credits** section of Data sources. A graphic necropsy photo was available but left out | Puts faces to the birds the story is about. Species list is all seasons because it describes the site, not a season. Photos live in the repo (no hotlinking), so the app stays self-contained |
+| 2026-12-01 | Honeycreeper photos removed from the site hover popup; it keeps the species names and counts ("N seen", "rare here") as a text list below the site stats (one line per species, single column, popup 260 px wide; the two-column layout was dropped to make the popup narrower). Photos show only in the site card, after clicking a site and zooming in | Keeps the hover popup light and quick to read; the photos reward choosing a site |
 | | Malaria zone temperature source: _(Step 3.3)_ | |
 | | Refuge area figures: _(Step 3.3)_ | |

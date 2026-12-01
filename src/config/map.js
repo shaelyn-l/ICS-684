@@ -59,6 +59,7 @@ export const SITES_URL = `${import.meta.env.BASE_URL}data/sites.geojson`
 export const STATIONS_URL = `${import.meta.env.BASE_URL}data/stations.geojson`
 export const STATION_SUMMARY_URL = `${import.meta.env.BASE_URL}data/station_summary.json`
 export const SITE_SUMMARY_URL = `${import.meta.env.BASE_URL}data/site_summary.json`
+export const SITE_SPECIES_URL = `${import.meta.env.BASE_URL}data/site_species.json`
 export const START_CAMERA = {
   pitch: 60,
   bearing: 270,
