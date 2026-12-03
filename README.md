@@ -2,6 +2,21 @@
 
 An interactive web app telling the story of avian malaria and Hawaiian honeycreepers on Hawaiʻi Island. See [PLAN.md](PLAN.md) for the full build plan.
 
+**Live site:** https://shaelyn-l.github.io/ICS-684/
+
+## Deploying
+
+The site deploys itself: every push to `main` runs the GitHub Actions workflow in [.github/workflows/deploy.yml](.github/workflows/deploy.yml), which builds the app and publishes it to GitHub Pages. Merging a pull request into `main` counts as a push. The update is live a minute or two after the workflow finishes; check progress in the repository's **Actions** tab. To redeploy without a new commit, open **Actions → Deploy to GitHub Pages → Run workflow**.
+
+To check a build locally before pushing:
+
+```bash
+npm run build
+npm run preview   # serves the build at http://localhost:4173/ICS-684/
+```
+
+One-time setup for the repository (only needed once): **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
 ## Running the app
 
 Requires Node.js 20 or later.

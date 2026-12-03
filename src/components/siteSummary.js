@@ -15,7 +15,7 @@ export const SITE_SUMMARY_METRICS = [
   { key: 'honeycreeper_prevalence_pct', label: 'Honeycreeper infection rate', short: 'Honeycreeper Infection Rate', sample: 'honeycreeper_sampled_n', digits: 1, unit: '%', percentage: true },
   { key: 'honeycreepers_per_count', label: 'Honeycreepers seen per count', short: 'Honeycreepers Seen Per Count', sample: 'bird_counts_n', digits: 2 },
   { key: 'mosquito_per_trap_night', label: 'Culex caught per trap night', short: 'Culex Caught Per Trap Night', sample: 'mosquito_trap_nights', digits: 3 },
-  { key: 'mosq_salivary_pct', label: 'Mosquito infection (salivary glands)', short: 'Mosquito Infection (Salivary Glands)', sample: 'mosq_salivary_n', digits: 1, unit: '%', percentage: true },
+  { key: 'mosq_salivary_pct', label: 'Mosquitoes that can infect birds', short: 'Mosquitoes That Can Infect Birds', sample: 'mosq_salivary_n', digits: 1, unit: '%', percentage: true },
 ]
 
 // One measure for the compact hover popup: the value alone (no sample size), or a
